@@ -52,8 +52,8 @@ public class MapRenderer {
         this.gameMap = gameMap;
         // 调整Canvas大小以适应地图，为坐标轴留出空间
         if (gameMap != null) {
-            canvas.setWidth(gameMap.getWidth() * CELL_SIZE + 25); // 左侧留出25像素给Y轴
-            canvas.setHeight(gameMap.getHeight() * CELL_SIZE + 20); // 顶部留出20像素给X轴
+            canvas.setWidth(gameMap.getWidth() * CELL_SIZE + 30); // 左侧留出30像素给Y轴
+            canvas.setHeight(gameMap.getHeight() * CELL_SIZE + 25); // 顶部留出25像素给X轴
         }
     }
     
@@ -142,9 +142,9 @@ public class MapRenderer {
     private void renderTerrainCell(int x, int y, IGameCell cell) {
         Color terrainColor = TerrainColorConfig.getTerrainColor(cell.getTerrain());
         
-        // 为坐标轴留出空间的偏移
-        int offsetX = 25; // Y轴宽度
-        int offsetY = 20; // X轴高度
+        // 为坐标轴留出空间的偏移（与坐标系渲染保持一致）
+        int offsetX = 30; // Y轴宽度
+        int offsetY = 25; // X轴高度
         
         // 设置填充颜色
         gc.setFill(terrainColor);
@@ -189,9 +189,9 @@ public class MapRenderer {
     private void renderPlaceholder(Color color, String symbol) {
         if (gameMap == null) return;
         
-        // 为坐标轴留出空间的偏移
-        int offsetX = 25; // Y轴宽度
-        int offsetY = 20; // X轴高度
+        // 为坐标轴留出空间的偏移（与坐标系渲染保持一致）
+        int offsetX = 30; // Y轴宽度
+        int offsetY = 25; // X轴高度
         
         // 在一些随机位置放置占位符
         gc.setFill(color);
@@ -248,9 +248,9 @@ public class MapRenderer {
         double transformedX = (pixelX - translateX) / zoomLevel;
         double transformedY = (pixelY - translateY) / zoomLevel;
         
-        // 考虑坐标轴的偏移
-        int offsetX = 25; // Y轴宽度
-        int offsetY = 20; // X轴高度
+        // 考虑坐标轴的偏移（与渲染保持一致）
+        int offsetX = 30; // Y轴宽度
+        int offsetY = 25; // X轴高度
         
         // 计算地图坐标
         int mapX = (int) ((transformedX - offsetX) / CELL_SIZE);
@@ -344,32 +344,81 @@ public class MapRenderer {
     private void renderCoordinates() {
         if (gameMap == null) return;
         
-        // 设置坐标轴的样式
-        gc.setStroke(Color.BLACK);
-        gc.setLineWidth(2);
-        gc.setFill(Color.BLACK);
-        gc.setFont(javafx.scene.text.Font.font("Arial", 10));
+        // 坐标轴的样式设置
+        gc.setStroke(Color.DARKBLUE);
+        gc.setLineWidth(1);
+        gc.setFont(javafx.scene.text.Font.font("Arial", javafx.scene.text.FontWeight.BOLD, 12));
         
-        // 绘制X轴（顶部固定）
-        gc.strokeLine(0, 0, gameMap.getWidth() * CELL_SIZE, 0);
+        // 坐标轴的偏移量
+        int offsetX = 30; // Y轴宽度（增加了宽度）
+        int offsetY = 25; // X轴高度（增加了高度）
+        
+        // 绘制X轴标签（水平方向，顶部）
+        gc.setFill(Color.LIGHTGRAY.deriveColor(0, 1, 1, 0.8));
+        gc.fillRect(offsetX, 0, gameMap.getWidth() * CELL_SIZE, offsetY);
+        
+        gc.setStroke(Color.DARKBLUE);
+        gc.strokeRect(offsetX, 0, gameMap.getWidth() * CELL_SIZE, offsetY);
+        
+        // X轴数字标签（从1开始）
+        gc.setFill(Color.DARKBLUE);
         for (int x = 0; x < gameMap.getWidth(); x++) {
-            // 每个格子都显示坐标
-            gc.setFill(Color.WHITE);
-            gc.fillRect(x * CELL_SIZE, 0, CELL_SIZE, 20);
-            gc.setFill(Color.BLACK);
-            gc.strokeRect(x * CELL_SIZE, 0, CELL_SIZE, 20);
-            gc.fillText(String.valueOf(x), x * CELL_SIZE + CELL_SIZE/2 - 5, 15);
+            String label = String.valueOf(x + 1); // 从1开始
+            
+            // 在每个格子中央显示数字
+            double textWidth = gc.getFont().getSize() * label.length() * 0.6;
+            double textX = offsetX + x * CELL_SIZE + (CELL_SIZE - textWidth) / 2;
+            double textY = offsetY / 2 + 5; // 垂直居中
+            
+            gc.fillText(label, textX, textY);
+            
+            // 绘制垂直分割线
+            if (x > 0) {
+                gc.setStroke(Color.GRAY);
+                gc.strokeLine(offsetX + x * CELL_SIZE, 0, offsetX + x * CELL_SIZE, offsetY);
+                gc.setStroke(Color.DARKBLUE);
+            }
         }
         
-        // 绘制Y轴（左侧固定）
-        gc.strokeLine(0, 0, 0, gameMap.getHeight() * CELL_SIZE);
+        // 绘制Y轴标签（垂直方向，左侧）
+        gc.setFill(Color.LIGHTGRAY.deriveColor(0, 1, 1, 0.8));
+        gc.fillRect(0, offsetY, offsetX, gameMap.getHeight() * CELL_SIZE);
+        
+        gc.setStroke(Color.DARKBLUE);
+        gc.strokeRect(0, offsetY, offsetX, gameMap.getHeight() * CELL_SIZE);
+        
+        // Y轴数字标签（从1开始）
+        gc.setFill(Color.DARKBLUE);
         for (int y = 0; y < gameMap.getHeight(); y++) {
-            // 每个格子都显示坐标
-            gc.setFill(Color.WHITE);
-            gc.fillRect(0, y * CELL_SIZE, 25, CELL_SIZE);
-            gc.setFill(Color.BLACK);
-            gc.strokeRect(0, y * CELL_SIZE, 25, CELL_SIZE);
-            gc.fillText(String.valueOf(y), 5, y * CELL_SIZE + CELL_SIZE/2 + 3);
+            String label = String.valueOf(y + 1); // 从1开始
+            
+            // 在每个格子中央显示数字
+            double textWidth = gc.getFont().getSize() * label.length() * 0.6;
+            double textX = (offsetX - textWidth) / 2;
+            double textY = offsetY + y * CELL_SIZE + CELL_SIZE / 2 + 5; // 垂直居中
+            
+            gc.fillText(label, textX, textY);
+            
+            // 绘制水平分割线
+            if (y > 0) {
+                gc.setStroke(Color.GRAY);
+                gc.strokeLine(0, offsetY + y * CELL_SIZE, offsetX, offsetY + y * CELL_SIZE);
+                gc.setStroke(Color.DARKBLUE);
+            }
         }
+        
+        // 绘制左上角的交叉区域（坐标原点）
+        gc.setFill(Color.DARKGRAY.deriveColor(0, 1, 1, 0.8));
+        gc.fillRect(0, 0, offsetX, offsetY);
+        gc.setStroke(Color.DARKBLUE);
+        gc.strokeRect(0, 0, offsetX, offsetY);
+        
+        // 在左上角显示 "XY" 标识
+        gc.setFill(Color.WHITE);
+        gc.setFont(javafx.scene.text.Font.font("Arial", javafx.scene.text.FontWeight.BOLD, 10));
+        gc.fillText("Y\\X", 8, offsetY - 6);
+        
+        // 恢复字体
+        gc.setFont(javafx.scene.text.Font.font("Arial", javafx.scene.text.FontWeight.BOLD, 12));
     }
 }
