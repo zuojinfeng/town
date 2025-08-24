@@ -19,13 +19,21 @@ public class GameManager extends Thread{
 
     private GameTime gameTime;
 
+    @Getter
     private GameMap gameMap;
 
+    // 默认地图大小
+    private static final int DEFAULT_MAP_WIDTH = 50;
+    private static final int DEFAULT_MAP_HEIGHT = 50;
 
     private GameManager(ConfigurableApplicationContext springApp) {
         this.springApp = springApp;
         // 初始化游戏时间
         this.gameTime = new GameTimeImpl();
+        // 初始化游戏地图
+        this.gameMap = new GameMap(DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT);
+        // 将地图添加到游戏对象列表中，以便每帧更新
+        addGameObject(gameMap);
     }
 
     /**
@@ -72,5 +80,51 @@ public class GameManager extends Thread{
         for (GameObject gameObject : gameObjectList) {
             gameObject.update(gameTime);
         }
+    }
+    
+    /**
+     * 添加游戏对象到管理列表中
+     */
+    public void addGameObject(GameObject gameObject) {
+        if (gameObject != null && !gameObjectList.contains(gameObject)) {
+            gameObjectList.add(gameObject);
+        }
+    }
+    
+    /**
+     * 从管理列表中移除游戏对象
+     */
+    public void removeGameObject(GameObject gameObject) {
+        gameObjectList.remove(gameObject);
+    }
+    
+    /**
+     * 获取当前游戏时间
+     */
+    public GameTime getGameTime() {
+        return gameTime;
+    }
+    
+    /**
+     * 创建新的游戏地图
+     * @param width 地图宽度
+     * @param height 地图高度
+     */
+    public void createNewGameMap(int width, int height) {
+        // 移除旧地图
+        if (gameMap != null) {
+            removeGameObject(gameMap);
+        }
+        
+        // 创建新地图
+        gameMap = new GameMap(width, height);
+        addGameObject(gameMap);
+    }
+    
+    /**
+     * 重置游戏地图为默认大小
+     */
+    public void resetGameMap() {
+        createNewGameMap(DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT);
     }
 }

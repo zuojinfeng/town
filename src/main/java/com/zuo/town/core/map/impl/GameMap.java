@@ -1,5 +1,7 @@
 package com.zuo.town.core.map.impl;
 
+import com.zuo.town.core.GameObject;
+import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.IGameMap;
 import com.zuo.town.core.map.TerrainEnum;
@@ -13,7 +15,7 @@ import java.util.Random;
  * 游戏地图实现类
  */
 @Data
-public class GameMap implements IGameMap {
+public class GameMap implements IGameMap, GameObject {
     private volatile static IGameMap iGameMap;
     private int width;
     private int height;
@@ -31,18 +33,6 @@ public class GameMap implements IGameMap {
         String key = x + "," + y;
         return cells.get(key);
     }
-
-    public static IGameMap getInstance() {
-
-        if (iGameMap == null) {
-            // TODO 单例模式
-        }
-
-        return iGameMap;
-
-
-    }
-    
     /**
      * 生成随机地图
      */
@@ -89,5 +79,20 @@ public class GameMap implements IGameMap {
      */
     public boolean isValidCoordinate(int x, int y) {
         return x >= 0 && x < width && y >= 0 && y < height;
+    }
+    
+    @Override
+    public void update(GameTime gameTime) {
+        // 更新地图中的所有地块
+        for (IGameCell cell : cells.values()) {
+            if (cell instanceof GameObject) {
+                ((GameObject) cell).update(gameTime);
+            }
+        }
+    }
+    
+    @Override
+    public void addToGameListener() {
+        // 默认实现，可以在需要时扩展
     }
 }

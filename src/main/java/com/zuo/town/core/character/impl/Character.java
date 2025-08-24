@@ -72,7 +72,7 @@ public class Character implements ICharacter {
                     return "任务回调异常";
                 }
 
-                IGameMap instance = GameMap.getInstance();
+                IGameMap instance = GameManager.getInstance().getGameMap();
                 IGameCell gameCell = instance.getGameCell(x, y);
                 character.setCell(gameCell);
                 return "移动成功";
