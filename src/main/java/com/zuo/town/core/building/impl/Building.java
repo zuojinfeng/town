@@ -46,10 +46,6 @@ public abstract class Building implements IBuilding {
         return master;
     }
 
-    @Override
-    public Map<IResource.IResourceEnum, Integer> getCreateCoast() {
-        return new HashMap<>(createCost);
-    }
 
     @Override
     public void update(GameTime gameTime) {
