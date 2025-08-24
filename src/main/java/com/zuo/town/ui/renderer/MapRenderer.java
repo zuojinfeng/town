@@ -30,6 +30,13 @@ public class MapRenderer {
     private boolean showCoordinates = false; // 是否显示坐标系
     private boolean showResourceCount = false; // 是否显示资源数量
     
+    // 缩放和平移相关
+    private double zoomLevel = 1.0; // 缩放级别
+    private double translateX = 0; // X轴平移
+    private double translateY = 0; // Y轴平移
+    private static final double MIN_ZOOM = 0.5; // 最小缩放
+    private static final double MAX_ZOOM = 3.0; // 最大缩放
+    
     public MapRenderer(Canvas canvas) {
         this.canvas = canvas;
         this.gc = canvas.getGraphicsContext2D();
@@ -41,10 +48,10 @@ public class MapRenderer {
      */
     public void setGameMap(GameMap gameMap) {
         this.gameMap = gameMap;
-        // 调整Canvas大小以适应地图
+        // 调整Canvas大小以适应地图，为坐标轴留出空间
         if (gameMap != null) {
-            canvas.setWidth(gameMap.getWidth() * CELL_SIZE);
-            canvas.setHeight(gameMap.getHeight() * CELL_SIZE);
+            canvas.setWidth(gameMap.getWidth() * CELL_SIZE + 25); // 左侧留出25像素给Y轴
+            canvas.setHeight(gameMap.getHeight() * CELL_SIZE + 20); // 顶部留出20像素给X轴
         }
     }
     
@@ -77,8 +84,15 @@ public class MapRenderer {
             return;
         }
         
+        // 保存原始变换状态
+        gc.save();
+        
         // 清空画布
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        
+        // 应用缩放和平移变换
+        gc.translate(translateX, translateY);
+        gc.scale(zoomLevel, zoomLevel);
         
         // 按层次顺序渲染
         if (enabledLayers.contains(RenderLayer.TERRAIN)) {
@@ -97,6 +111,9 @@ public class MapRenderer {
         if (showCoordinates) {
             renderCoordinates();
         }
+        
+        // 恢复原始变换状态
+        gc.restore();
     }
     
     /**
@@ -119,22 +136,26 @@ public class MapRenderer {
     private void renderTerrainCell(int x, int y, IGameCell cell) {
         Color terrainColor = TerrainColorConfig.getTerrainColor(cell.getTerrain());
         
+        // 为坐标轴留出空间的偏移
+        int offsetX = 25; // Y轴宽度
+        int offsetY = 20; // X轴高度
+        
         // 设置填充颜色
         gc.setFill(terrainColor);
-        gc.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        gc.fillRect(x * CELL_SIZE + offsetX, y * CELL_SIZE + offsetY, CELL_SIZE, CELL_SIZE);
         
         // 绘制格子边框
         gc.setStroke(Color.DARKGRAY);
         gc.setLineWidth(0.5);
-        gc.strokeRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        gc.strokeRect(x * CELL_SIZE + offsetX, y * CELL_SIZE + offsetY, CELL_SIZE, CELL_SIZE);
         
         // 如果开启了资源显示且有资源，在右下角显示资源数量
         if (showResourceCount && cell.getResource() != null && cell.getResourceRemindCount() > 0) {
             gc.setFill(Color.BLACK);
             gc.setFont(javafx.scene.text.Font.font(10));
             gc.fillText(String.valueOf(cell.getResourceRemindCount()), 
-                       x * CELL_SIZE + CELL_SIZE - 25, 
-                       y * CELL_SIZE + CELL_SIZE - 5);
+                       x * CELL_SIZE + offsetX + CELL_SIZE - 25, 
+                       y * CELL_SIZE + offsetY + CELL_SIZE - 5);
         }
     }
     
@@ -162,6 +183,10 @@ public class MapRenderer {
     private void renderPlaceholder(Color color, String symbol) {
         if (gameMap == null) return;
         
+        // 为坐标轴留出空间的偏移
+        int offsetX = 25; // Y轴宽度
+        int offsetY = 20; // X轴高度
+        
         // 在一些随机位置放置占位符
         gc.setFill(color);
         for (int i = 0; i < 5; i++) {
@@ -169,11 +194,11 @@ public class MapRenderer {
             int y = (int) (Math.random() * gameMap.getHeight());
             
             // 绘制圆形表示建筑或角色
-            gc.fillOval(x * CELL_SIZE + 2, y * CELL_SIZE + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+            gc.fillOval(x * CELL_SIZE + offsetX + 2, y * CELL_SIZE + offsetY + 2, CELL_SIZE - 4, CELL_SIZE - 4);
             
             // 绘制标识符
             gc.setFill(Color.WHITE);
-            gc.fillText(symbol, x * CELL_SIZE + CELL_SIZE/2 - 3, y * CELL_SIZE + CELL_SIZE/2 + 3);
+            gc.fillText(symbol, x * CELL_SIZE + offsetX + CELL_SIZE/2 - 3, y * CELL_SIZE + offsetY + CELL_SIZE/2 + 3);
             gc.setFill(color);
         }
     }
@@ -217,40 +242,140 @@ public class MapRenderer {
     }
     
     /**
+     * 根据像素坐标获取地图坐标
+     * @param pixelX 像素X坐标
+     * @param pixelY 像素Y坐标
+     * @return 地图坐标数组 [x, y]，如果超出范围返回null
+     */
+    public int[] getMapCoordinateFromPixel(double pixelX, double pixelY) {
+        if (gameMap == null) return null;
+        
+        // 考虑缩放和平移变换
+        double transformedX = (pixelX - translateX) / zoomLevel;
+        double transformedY = (pixelY - translateY) / zoomLevel;
+        
+        // 考虑坐标轴的偏移
+        int offsetX = 25; // Y轴宽度
+        int offsetY = 20; // X轴高度
+        
+        // 计算地图坐标
+        int mapX = (int) ((transformedX - offsetX) / CELL_SIZE);
+        int mapY = (int) ((transformedY - offsetY) / CELL_SIZE);
+        
+        // 检查是否在地图范围内
+        if (mapX >= 0 && mapX < gameMap.getWidth() && mapY >= 0 && mapY < gameMap.getHeight()) {
+            return new int[]{mapX, mapY};
+        }
+        
+        return null;
+    }
+    
+    /**
+     * 设置缩放级别
+     */
+    public void setZoomLevel(double zoom) {
+        this.zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    }
+    
+    /**
+     * 获取缩放级别
+     */
+    public double getZoomLevel() {
+        return zoomLevel;
+    }
+    
+    /**
+     * 缩放到指定点
+     */
+    public void zoomAt(double centerX, double centerY, double zoomFactor) {
+        double oldZoom = this.zoomLevel;
+        double newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, oldZoom * zoomFactor));
+        
+        if (newZoom != oldZoom) {
+            // 计算缩放中心点的世界坐标
+            double worldX = (centerX - translateX) / oldZoom;
+            double worldY = (centerY - translateY) / oldZoom;
+            
+            // 更新缩放级别
+            this.zoomLevel = newZoom;
+            
+            // 调整平移使缩放中心保持不变
+            this.translateX = centerX - worldX * newZoom;
+            this.translateY = centerY - worldY * newZoom;
+        }
+    }
+    
+    /**
+     * 平移地图
+     */
+    public void translate(double deltaX, double deltaY) {
+        this.translateX += deltaX;
+        this.translateY += deltaY;
+    }
+    
+    /**
+     * 设置平移值
+     */
+    public void setTranslation(double x, double y) {
+        this.translateX = x;
+        this.translateY = y;
+    }
+    
+    /**
+     * 获取X轴平移值
+     */
+    public double getTranslateX() {
+        return translateX;
+    }
+    
+    /**
+     * 获取Y轴平移值
+     */
+    public double getTranslateY() {
+        return translateY;
+    }
+    
+    /**
+     * 重置缩放和平移
+     */
+    public void resetView() {
+        this.zoomLevel = 1.0;
+        this.translateX = 0;
+        this.translateY = 0;
+    }
+    
+    /**
      * 渲染坐标系
      */
     private void renderCoordinates() {
         if (gameMap == null) return;
         
+        // 设置坐标轴的样式
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(2);
         gc.setFill(Color.BLACK);
-        gc.setFont(javafx.scene.text.Font.font(8));
+        gc.setFont(javafx.scene.text.Font.font("Arial", 10));
         
-        // 绘制X轴坐标（水平）
+        // 绘制X轴（顶部固定）
+        gc.strokeLine(0, 0, gameMap.getWidth() * CELL_SIZE, 0);
         for (int x = 0; x < gameMap.getWidth(); x++) {
-            if (x % 5 == 0) { // 每5个格子显示一次坐标
-                gc.fillText(String.valueOf(x), x * CELL_SIZE + 2, 12);
-            }
+            // 每个格子都显示坐标
+            gc.setFill(Color.WHITE);
+            gc.fillRect(x * CELL_SIZE, 0, CELL_SIZE, 20);
+            gc.setFill(Color.BLACK);
+            gc.strokeRect(x * CELL_SIZE, 0, CELL_SIZE, 20);
+            gc.fillText(String.valueOf(x), x * CELL_SIZE + CELL_SIZE/2 - 5, 15);
         }
         
-        // 绘制Y轴坐标（垂直）
+        // 绘制Y轴（左侧固定）
+        gc.strokeLine(0, 0, 0, gameMap.getHeight() * CELL_SIZE);
         for (int y = 0; y < gameMap.getHeight(); y++) {
-            if (y % 5 == 0) { // 每5个格子显示一次坐标
-                gc.fillText(String.valueOf(y), 2, y * CELL_SIZE + 12);
-            }
-        }
-        
-        // 绘制网格线（可选）
-        gc.setStroke(Color.LIGHTGRAY);
-        gc.setLineWidth(0.2);
-        
-        // 绘制垂直网格线
-        for (int x = 0; x <= gameMap.getWidth(); x += 5) {
-            gc.strokeLine(x * CELL_SIZE, 0, x * CELL_SIZE, gameMap.getHeight() * CELL_SIZE);
-        }
-        
-        // 绘制水平网格线
-        for (int y = 0; y <= gameMap.getHeight(); y += 5) {
-            gc.strokeLine(0, y * CELL_SIZE, gameMap.getWidth() * CELL_SIZE, y * CELL_SIZE);
+            // 每个格子都显示坐标
+            gc.setFill(Color.WHITE);
+            gc.fillRect(0, y * CELL_SIZE, 25, CELL_SIZE);
+            gc.setFill(Color.BLACK);
+            gc.strokeRect(0, y * CELL_SIZE, 25, CELL_SIZE);
+            gc.fillText(String.valueOf(y), 5, y * CELL_SIZE + CELL_SIZE/2 + 3);
         }
     }
 }

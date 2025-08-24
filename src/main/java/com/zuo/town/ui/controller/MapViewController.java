@@ -1,7 +1,9 @@
 package com.zuo.town.ui.controller;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.impl.GameMap;
+import com.zuo.town.ui.component.CellDetailPanel;
 import com.zuo.town.ui.model.RenderLayer;
 import com.zuo.town.ui.renderer.MapRenderer;
 import javafx.application.Platform;
@@ -31,6 +33,7 @@ public class MapViewController {
     private MapRenderer mapRenderer;
     private GameManager gameManager;
     private Timer refreshTimer;
+    private CellDetailPanel cellDetailPanel; // 详细信息面板
     
     // UI控件
     private CheckBox terrainCheckBox;
@@ -39,6 +42,17 @@ public class MapViewController {
     private CheckBox coordinatesCheckBox;
     private CheckBox resourceCountCheckBox;
     private Label statusLabel;
+    
+    // 拖动相关
+    private boolean isDragging = false;
+    private double lastMouseX = 0;
+    private double lastMouseY = 0;
+    
+    // UI缩放相关
+    private double uiScale = 1.0;
+    private static final double MIN_UI_SCALE = 0.8;
+    private static final double MAX_UI_SCALE = 1.5;
+    private VBox rootContainer; // 根容器用于缩放
     
     public MapViewController(Stage primaryStage) {
         this.primaryStage = primaryStage;
@@ -50,11 +64,14 @@ public class MapViewController {
      * 初始化UI界面
      */
     public void initialize() {
-        VBox root = new VBox(10);
-        root.setPadding(new Insets(10));
+        rootContainer = new VBox(10);
+        rootContainer.setPadding(new Insets(10));
         
         // 创建控制面板
         HBox controlPanel = createControlPanel();
+        
+        // 创建主要内容区域（地图 + 详细信息）
+        HBox mainContent = new HBox(10);
         
         // 创建地图滚动面板
         ScrollPane mapScrollPane = new ScrollPane();
@@ -63,12 +80,21 @@ public class MapViewController {
         mapScrollPane.setFitToHeight(false);
         mapScrollPane.setPrefSize(800, 600);
         
+        // 创建详细信息面板
+        cellDetailPanel = new CellDetailPanel();
+        
+        // 添加交互事件
+        setupMapInteractions();
+        setupUIScaling(rootContainer, mapScrollPane); // 设置UI缩放
+        
+        mainContent.getChildren().addAll(mapScrollPane, cellDetailPanel);
+        
         // 状态标签
         statusLabel = new Label("游戏未启动");
         
-        root.getChildren().addAll(controlPanel, mapScrollPane, statusLabel);
+        rootContainer.getChildren().addAll(controlPanel, mainContent, statusLabel);
         
-        Scene scene = new Scene(root, 1000, 700);
+        Scene scene = new Scene(rootContainer, 1200, 750); // 增加窗口宽度以适应详细信息面板
         primaryStage.setTitle("Town Map Viewer");
         primaryStage.setScene(scene);
         primaryStage.show();
@@ -79,6 +105,76 @@ public class MapViewController {
                 refreshTimer.cancel();
             }
         });
+    }
+    
+    /**
+     * 设置地图交互事件
+     */
+    private void setupMapInteractions() {
+        // 鼠标点击事件 - 显示详细信息
+        mapCanvas.setOnMouseClicked(event -> {
+            if (!isDragging) { // 只有在非拖动状态下才响应点击
+                int[] coords = mapRenderer.getMapCoordinateFromPixel(event.getX(), event.getY());
+                if (coords != null && gameManager != null) {
+                    IGameCell cell = gameManager.getGameMap().getGameCell(coords[0], coords[1]);
+                    cellDetailPanel.showCellDetail(cell, coords[0], coords[1]);
+                }
+            }
+        });
+        
+        // 鼠标按下事件 - 开始拖动
+        mapCanvas.setOnMousePressed(event -> {
+            lastMouseX = event.getX();
+            lastMouseY = event.getY();
+            isDragging = false;
+            mapCanvas.setCursor(javafx.scene.Cursor.CLOSED_HAND);
+        });
+        
+        // 鼠标拖动事件 - 平移地图（优化）
+        mapCanvas.setOnMouseDragged(event -> {
+            double deltaX = event.getX() - lastMouseX;
+            double deltaY = event.getY() - lastMouseY;
+            
+            // 降低拖动阈值，提高灵敏度
+            if (Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) {
+                isDragging = true;
+                mapRenderer.translate(deltaX, deltaY);
+                mapRenderer.render();
+                
+                // 更新鼠标位置
+                lastMouseX = event.getX();
+                lastMouseY = event.getY();
+            }
+        });
+        
+        // 鼠标释放事件
+        mapCanvas.setOnMouseReleased(event -> {
+            mapCanvas.setCursor(javafx.scene.Cursor.OPEN_HAND);
+            // 延迟重置拖动状态，防止立即触发点击
+            Platform.runLater(() -> {
+                try {
+                    Thread.sleep(50); // 延迟50毫秒
+                    isDragging = false;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+        });
+        
+        // 鼠标滚轮事件 - 只在地图区域缩放地图
+        mapCanvas.setOnScroll(event -> {
+            double zoomFactor = event.getDeltaY() > 0 ? 1.1 : 0.9;
+            mapRenderer.zoomAt(event.getX(), event.getY(), zoomFactor);
+            mapRenderer.render();
+            
+            // 更新状态标签显示缩放级别
+            updateZoomInfo();
+            event.consume(); // 防止事件冒泡
+        });
+        
+        // 设置鼠标样式
+        mapCanvas.setOnMouseEntered(e -> mapCanvas.setCursor(javafx.scene.Cursor.OPEN_HAND));
+        mapCanvas.setOnMouseExited(e -> mapCanvas.setCursor(javafx.scene.Cursor.DEFAULT));
     }
     
     /**
@@ -105,17 +201,74 @@ public class MapViewController {
         
         // 新增的显示选项
         coordinatesCheckBox = new CheckBox("坐标系");
-        coordinatesCheckBox.setSelected(false);
+        coordinatesCheckBox.setSelected(true); // 默认开启坐标系
         coordinatesCheckBox.setOnAction(e -> updateDisplayOptions());
         
         resourceCountCheckBox = new CheckBox("资源数量");
         resourceCountCheckBox.setSelected(false);
         resourceCountCheckBox.setOnAction(e -> updateDisplayOptions());
         
+        // 缩放控制按钮
+        javafx.scene.control.Button zoomInBtn = new javafx.scene.control.Button("放大");
+        zoomInBtn.setOnAction(e -> {
+            mapRenderer.zoomAt(mapCanvas.getWidth()/2, mapCanvas.getHeight()/2, 1.2);
+            mapRenderer.render();
+            updateZoomInfo();
+        });
+        
+        javafx.scene.control.Button zoomOutBtn = new javafx.scene.control.Button("缩小");
+        zoomOutBtn.setOnAction(e -> {
+            mapRenderer.zoomAt(mapCanvas.getWidth()/2, mapCanvas.getHeight()/2, 0.8);
+            mapRenderer.render();
+            updateZoomInfo();
+        });
+        
+        javafx.scene.control.Button resetViewBtn = new javafx.scene.control.Button("重置视图");
+        resetViewBtn.setOnAction(e -> {
+            mapRenderer.resetView();
+            mapRenderer.render();
+            updateZoomInfo();
+        });
+        
+        // UI缩放控制按钮
+        javafx.scene.control.Button uiZoomInBtn = new javafx.scene.control.Button("UI+");
+        uiZoomInBtn.setOnAction(e -> {
+            double newScale = Math.min(MAX_UI_SCALE, uiScale * 1.1);
+            if (newScale != uiScale) {
+                uiScale = newScale;
+                rootContainer.setScaleX(uiScale);
+                rootContainer.setScaleY(uiScale);
+                updateUIScaleInfo();
+            }
+        });
+        
+        javafx.scene.control.Button uiZoomOutBtn = new javafx.scene.control.Button("UI-");
+        uiZoomOutBtn.setOnAction(e -> {
+            double newScale = Math.max(MIN_UI_SCALE, uiScale * 0.9);
+            if (newScale != uiScale) {
+                uiScale = newScale;
+                rootContainer.setScaleX(uiScale);
+                rootContainer.setScaleY(uiScale);
+                updateUIScaleInfo();
+            }
+        });
+        
+        javafx.scene.control.Button uiResetBtn = new javafx.scene.control.Button("重置UI");
+        uiResetBtn.setOnAction(e -> {
+            uiScale = 1.0;
+            rootContainer.setScaleX(uiScale);
+            rootContainer.setScaleY(uiScale);
+            updateUIScaleInfo();
+        });
+        
         controlPanel.getChildren().addAll(
             layerLabel, terrainCheckBox, buildingCheckBox, characterCheckBox,
             new Label("|"), // 分隔符
-            coordinatesCheckBox, resourceCountCheckBox
+            coordinatesCheckBox, resourceCountCheckBox,
+            new Label("|"), // 分隔符  
+            new Label("地图:"), zoomInBtn, zoomOutBtn, resetViewBtn,
+            new Label("|"), // 分隔符
+            new Label("UI:"), uiZoomInBtn, uiZoomOutBtn, uiResetBtn
         );
         
         return controlPanel;
@@ -201,15 +354,80 @@ public class MapViewController {
      */
     private void updateStatusLabel() {
         if (gameManager != null && gameManager.getGameTime() != null) {
-            String timeInfo = String.format("游戏时间: %d年%d日%d时%d分 (%s)", 
+            String timeInfo = String.format("游戏时间: %d年%d日%d时%d分 (%s) | 地图缩放: %.1fx | UI缩放: %.1fx", 
                 gameManager.getGameTime().getYear(),
                 gameManager.getGameTime().getDay(),
                 gameManager.getGameTime().getHour(),
                 gameManager.getGameTime().getMinute(),
-                gameManager.getGameTime().getState() == 1 ? "白天" : "夜晚"
+                gameManager.getGameTime().getState() == 1 ? "白天" : "夜晚",
+                mapRenderer.getZoomLevel(),
+                uiScale
             );
             statusLabel.setText(timeInfo);
         }
+    }
+    
+    /**
+     * 更新缩放信息
+     */
+    private void updateZoomInfo() {
+        updateStatusLabel();
+    }
+    
+    /**
+     * 设置UI缩放功能
+     */
+    private void setupUIScaling(VBox rootContainer, ScrollPane mapScrollPane) {
+        // 为非地图区域设置滚轮事件（UI缩放）
+        rootContainer.setOnScroll(event -> {
+            // 检查是否在地图区域
+            if (!isInMapArea(event.getSource(), event.getX(), event.getY(), mapScrollPane)) {
+                double scaleFactor = event.getDeltaY() > 0 ? 1.05 : 0.95;
+                double newScale = Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, uiScale * scaleFactor));
+                
+                if (newScale != uiScale) {
+                    uiScale = newScale;
+                    rootContainer.setScaleX(uiScale);
+                    rootContainer.setScaleY(uiScale);
+                    updateUIScaleInfo();
+                }
+                event.consume();
+            }
+        });
+        
+        // 为详细信息面板设置滚轮事件
+        cellDetailPanel.setOnScroll(event -> {
+            double scaleFactor = event.getDeltaY() > 0 ? 1.05 : 0.95;
+            double newScale = Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, uiScale * scaleFactor));
+            
+            if (newScale != uiScale) {
+                uiScale = newScale;
+                rootContainer.setScaleX(uiScale);
+                rootContainer.setScaleY(uiScale);
+                updateUIScaleInfo();
+            }
+            event.consume();
+        });
+    }
+    
+    /**
+     * 检查鼠标是否在地图区域
+     */
+    private boolean isInMapArea(Object source, double x, double y, ScrollPane mapScrollPane) {
+        // 简化判断：如果事件源是地图或地图滚动面板，则认为在地图区域
+        return source == mapCanvas || source == mapScrollPane;
+    }
+    
+    /**
+     * 更新UI缩放信息
+     */
+    private void updateUIScaleInfo() {
+        // 可以在这里添加UI缩放信息的显示
+        Platform.runLater(() -> {
+            if (statusLabel != null) {
+                updateStatusLabel();
+            }
+        });
     }
     
     /**
