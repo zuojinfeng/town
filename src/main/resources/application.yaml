@@ -1,0 +1,7 @@
+spring:
+  ai:
+    deepseek:
+      api-key: sk-7ba2590b2d6c4a218d0103fe74f6d661
+      chat:
+        options:
+          max-tokens: 8192
