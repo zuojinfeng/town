@@ -50,9 +50,12 @@ public class MapViewController {
     
     // UI缩放相关
     private double uiScale = 1.0;
-    private static final double MIN_UI_SCALE = 0.8;
-    private static final double MAX_UI_SCALE = 1.5;
+    private static final double MIN_UI_SCALE = 0.7; // 更大的缩放范围
+    private static final double MAX_UI_SCALE = 2.0;
     private VBox rootContainer; // 根容器用于缩放
+    
+    // 全屏相关
+    private boolean isFullScreen = false;
     
     public MapViewController(Stage primaryStage) {
         this.primaryStage = primaryStage;
@@ -87,6 +90,9 @@ public class MapViewController {
         setupMapInteractions();
         setupUIScaling(rootContainer, mapScrollPane); // 设置UI缩放
         
+        // 初始化UI缩放
+        applyUIScale();
+        
         mainContent.getChildren().addAll(mapScrollPane, cellDetailPanel);
         
         // 状态标签
@@ -95,6 +101,20 @@ public class MapViewController {
         rootContainer.getChildren().addAll(controlPanel, mainContent, statusLabel);
         
         Scene scene = new Scene(rootContainer, 1200, 750); // 增加窗口宽度以适应详细信息面板
+        
+        // 设置全屏快捷键 (F11)
+        scene.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.F11) {
+                toggleFullScreen();
+                event.consume();
+            }
+            // ESC退出全屏
+            else if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE && isFullScreen) {
+                toggleFullScreen();
+                event.consume();
+            }
+        });
+        
         primaryStage.setTitle("Town Map Viewer");
         primaryStage.setScene(scene);
         primaryStage.show();
@@ -208,67 +228,16 @@ public class MapViewController {
         resourceCountCheckBox.setSelected(false);
         resourceCountCheckBox.setOnAction(e -> updateDisplayOptions());
         
-        // 缩放控制按钮
-        javafx.scene.control.Button zoomInBtn = new javafx.scene.control.Button("放大");
-        zoomInBtn.setOnAction(e -> {
-            mapRenderer.zoomAt(mapCanvas.getWidth()/2, mapCanvas.getHeight()/2, 1.2);
-            mapRenderer.render();
-            updateZoomInfo();
-        });
-        
-        javafx.scene.control.Button zoomOutBtn = new javafx.scene.control.Button("缩小");
-        zoomOutBtn.setOnAction(e -> {
-            mapRenderer.zoomAt(mapCanvas.getWidth()/2, mapCanvas.getHeight()/2, 0.8);
-            mapRenderer.render();
-            updateZoomInfo();
-        });
-        
-        javafx.scene.control.Button resetViewBtn = new javafx.scene.control.Button("重置视图");
-        resetViewBtn.setOnAction(e -> {
-            mapRenderer.resetView();
-            mapRenderer.render();
-            updateZoomInfo();
-        });
-        
-        // UI缩放控制按钮
-        javafx.scene.control.Button uiZoomInBtn = new javafx.scene.control.Button("UI+");
-        uiZoomInBtn.setOnAction(e -> {
-            double newScale = Math.min(MAX_UI_SCALE, uiScale * 1.1);
-            if (newScale != uiScale) {
-                uiScale = newScale;
-                rootContainer.setScaleX(uiScale);
-                rootContainer.setScaleY(uiScale);
-                updateUIScaleInfo();
-            }
-        });
-        
-        javafx.scene.control.Button uiZoomOutBtn = new javafx.scene.control.Button("UI-");
-        uiZoomOutBtn.setOnAction(e -> {
-            double newScale = Math.max(MIN_UI_SCALE, uiScale * 0.9);
-            if (newScale != uiScale) {
-                uiScale = newScale;
-                rootContainer.setScaleX(uiScale);
-                rootContainer.setScaleY(uiScale);
-                updateUIScaleInfo();
-            }
-        });
-        
-        javafx.scene.control.Button uiResetBtn = new javafx.scene.control.Button("重置UI");
-        uiResetBtn.setOnAction(e -> {
-            uiScale = 1.0;
-            rootContainer.setScaleX(uiScale);
-            rootContainer.setScaleY(uiScale);
-            updateUIScaleInfo();
-        });
+        // 全屏控制按钮
+        javafx.scene.control.Button fullScreenBtn = new javafx.scene.control.Button("全屏");
+        fullScreenBtn.setOnAction(e -> toggleFullScreen());
         
         controlPanel.getChildren().addAll(
             layerLabel, terrainCheckBox, buildingCheckBox, characterCheckBox,
             new Label("|"), // 分隔符
             coordinatesCheckBox, resourceCountCheckBox,
-            new Label("|"), // 分隔符  
-            new Label("地图:"), zoomInBtn, zoomOutBtn, resetViewBtn,
             new Label("|"), // 分隔符
-            new Label("UI:"), uiZoomInBtn, uiZoomOutBtn, uiResetBtn
+            fullScreenBtn
         );
         
         return controlPanel;
@@ -387,8 +356,7 @@ public class MapViewController {
                 
                 if (newScale != uiScale) {
                     uiScale = newScale;
-                    rootContainer.setScaleX(uiScale);
-                    rootContainer.setScaleY(uiScale);
+                    applyUIScale();
                     updateUIScaleInfo();
                 }
                 event.consume();
@@ -402,12 +370,27 @@ public class MapViewController {
             
             if (newScale != uiScale) {
                 uiScale = newScale;
-                rootContainer.setScaleX(uiScale);
-                rootContainer.setScaleY(uiScale);
+                applyUIScale();
                 updateUIScaleInfo();
             }
             event.consume();
         });
+    }
+    
+    /**
+     * 应用UI缩放（使用CSS字体缩放方式）
+     */
+    private void applyUIScale() {
+        // 计算字体大小
+        double baseFontSize = 12; // 基础字体大小
+        double scaledFontSize = baseFontSize * uiScale;
+        
+        // 为根容器设置字体缩放样式
+        String fontStyle = String.format("-fx-font-size: %.1fpx;", scaledFontSize);
+        rootContainer.setStyle(fontStyle);
+        
+        // 单独为详细信息面板设置样式
+        updateDetailPanelScale();
     }
     
     /**
@@ -426,6 +409,85 @@ public class MapViewController {
         Platform.runLater(() -> {
             if (statusLabel != null) {
                 updateStatusLabel();
+            }
+        });
+    }
+    
+    /**
+     * 更新详细面板缩放
+     */
+    private void updateDetailPanelScale() {
+        if (cellDetailPanel != null) {
+            cellDetailPanel.updateFontScale(uiScale);
+        }
+    }
+    
+    /**
+     * 切换全屏模式
+     */
+    private void toggleFullScreen() {
+        isFullScreen = !isFullScreen;
+        primaryStage.setFullScreen(isFullScreen);
+        
+        // 更新按钮文字
+        updateFullScreenButton();
+        
+        // 在全屏模式下调整布局
+        if (isFullScreen) {
+            // 全屏时可以调整地图区域大小
+            adjustLayoutForFullScreen();
+        } else {
+            // 退出全屏时恢复原始布局
+            adjustLayoutForWindowed();
+        }
+    }
+    
+    /**
+     * 更新全屏按钮文字
+     */
+    private void updateFullScreenButton() {
+        // 查找全屏按钮并更新文字
+        rootContainer.getChildren().stream()
+            .filter(node -> node instanceof HBox) // 控制面板
+            .map(node -> (HBox) node)
+            .flatMap(hbox -> hbox.getChildren().stream())
+            .filter(node -> node instanceof javafx.scene.control.Button)
+            .map(node -> (javafx.scene.control.Button) node)
+            .filter(btn -> btn.getText().equals("全屏") || btn.getText().equals("退出全屏"))
+            .findFirst()
+            .ifPresent(btn -> btn.setText(isFullScreen ? "退出全屏" : "全屏"));
+    }
+    
+    /**
+     * 调整全屏布局
+     */
+    private void adjustLayoutForFullScreen() {
+        // 全屏时可以让地图区域占用更多空间
+        Platform.runLater(() -> {
+            if (rootContainer.getChildren().size() > 1) {
+                HBox mainContent = (HBox) rootContainer.getChildren().get(1);
+                if (mainContent.getChildren().size() > 0) {
+                    javafx.scene.control.ScrollPane mapScrollPane = (javafx.scene.control.ScrollPane) mainContent.getChildren().get(0);
+                    // 在全屏模式下让地图区域占用更多空间
+                    mapScrollPane.setPrefSize(javafx.stage.Screen.getPrimary().getVisualBounds().getWidth() - 300, 
+                                            javafx.stage.Screen.getPrimary().getVisualBounds().getHeight() - 100);
+                }
+            }
+        });
+    }
+    
+    /**
+     * 调整窗口布局
+     */
+    private void adjustLayoutForWindowed() {
+        // 退出全屏时恢复原始大小
+        Platform.runLater(() -> {
+            if (rootContainer.getChildren().size() > 1) {
+                HBox mainContent = (HBox) rootContainer.getChildren().get(1);
+                if (mainContent.getChildren().size() > 0) {
+                    javafx.scene.control.ScrollPane mapScrollPane = (javafx.scene.control.ScrollPane) mainContent.getChildren().get(0);
+                    mapScrollPane.setPrefSize(800, 600);
+                }
             }
         });
     }

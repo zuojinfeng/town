@@ -22,6 +22,9 @@ public class CellDetailPanel extends VBox {
     private Rectangle terrainColorRect;
     private GridPane detailGrid;
     
+    // 字体缩放相关
+    private double fontScale = 1.0;
+    
     public CellDetailPanel() {
         initializeComponents();
         setupLayout();
@@ -33,19 +36,12 @@ public class CellDetailPanel extends VBox {
      */
     private void initializeComponents() {
         titleLabel = new Label("地块详情");
-        titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        titleLabel.setStyle("-fx-font-weight: bold;");
         
         coordinateLabel = new Label();
-        coordinateLabel.setStyle("-fx-font-size: 12px;");
-        
         terrainLabel = new Label();
-        terrainLabel.setStyle("-fx-font-size: 12px;");
-        
         resourceLabel = new Label();
-        resourceLabel.setStyle("-fx-font-size: 12px;");
-        
         resourceCountLabel = new Label();
-        resourceCountLabel.setStyle("-fx-font-size: 12px;");
         
         terrainColorRect = new Rectangle(20, 20);
         terrainColorRect.setStroke(Color.BLACK);
@@ -141,5 +137,46 @@ public class CellDetailPanel extends VBox {
             default:
                 return Color.GRAY;
         }
+    }
+    
+    /**
+     * 更新字体缩放
+     */
+    public void updateFontScale(double scale) {
+        this.fontScale = scale;
+        
+        // 计算缩放后的字体大小
+        double titleFontSize = 16 * scale;
+        double normalFontSize = 12 * scale;
+        double rectSize = 20 * scale;
+        
+        // 更新标题样式
+        titleLabel.setStyle(String.format("-fx-font-size: %.1fpx; -fx-font-weight: bold;", titleFontSize));
+        
+        // 更新其他标签样式
+        String normalStyle = String.format("-fx-font-size: %.1fpx;", normalFontSize);
+        coordinateLabel.setStyle(normalStyle);
+        terrainLabel.setStyle(normalStyle);
+        resourceLabel.setStyle(normalStyle);
+        resourceCountLabel.setStyle(normalStyle);
+        
+        // 更新地形颜色方块大小
+        terrainColorRect.setWidth(rectSize);
+        terrainColorRect.setHeight(rectSize);
+        
+        // 更新间距
+        detailGrid.setHgap(10 * scale);
+        detailGrid.setVgap(5 * scale);
+        detailGrid.setPadding(new Insets(10 * scale));
+        
+        // 更新面板宽度
+        this.setPrefWidth(250 * scale);
+        
+        // 更新面板整体样式
+        String panelStyle = String.format(
+            "-fx-border-color: gray; -fx-border-width: %.1f; -fx-background-color: #f8f8f8;",
+            1 * scale
+        );
+        this.setStyle(panelStyle);
     }
 }
