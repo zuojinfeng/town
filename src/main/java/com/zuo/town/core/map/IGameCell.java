@@ -31,6 +31,11 @@ public interface IGameCell extends GameObject {
      */
     TerrainEnum getTerrain();
 
+    /**
+     * 草地 无
+     * 山地 无
+     * 森林 每秒增加 1 木头
+     */
     @Override
     void update(GameTime gameTime);
 }

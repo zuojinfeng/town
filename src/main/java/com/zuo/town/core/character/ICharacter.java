@@ -3,8 +3,10 @@ package com.zuo.town.core.character;
 import com.zuo.town.core.GameObject;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;
+import org.springframework.ai.chat.client.ChatClient;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface ICharacter extends GameObject {
 
@@ -48,4 +50,17 @@ public interface ICharacter extends GameObject {
      * 获取位置
      */
     IGameCell getCell();
+
+
+    /**
+     * 获取AI客户端
+     * 保证每个 小人对应一个并且拥有独立的聊天记录
+     */
+    ChatClient getChatClient();
+
+    /**
+     * 当角色可以调用的方法变更时候重新创建客户端
+     */
+    ChatClient updateChatClient();
+
 }
