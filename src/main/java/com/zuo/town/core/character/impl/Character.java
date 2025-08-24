@@ -25,7 +25,8 @@ import java.util.function.Function;
  */
 @Data
 public class Character implements ICharacter {
-    
+
+    private Integer id;
     private String name; // 角色名称
     private GameTime birthdate; // 出生日期
     private BigDecimal balance; // 金钱

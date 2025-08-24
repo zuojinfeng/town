@@ -41,6 +41,7 @@ public class MapViewController {
     private CheckBox characterCheckBox;
     private CheckBox coordinatesCheckBox;
     private CheckBox resourceCountCheckBox;
+    private CheckBox placeholdersCheckBox; // 占位符显示控制
     private Label statusLabel;
     
     // 拖动相关
@@ -228,6 +229,10 @@ public class MapViewController {
         resourceCountCheckBox.setSelected(false);
         resourceCountCheckBox.setOnAction(e -> updateDisplayOptions());
         
+        placeholdersCheckBox = new CheckBox("显示占位符");
+        placeholdersCheckBox.setSelected(false); // 默认关闭占位符显示
+        placeholdersCheckBox.setOnAction(e -> updateDisplayOptions());
+        
         // 全屏控制按钮
         javafx.scene.control.Button fullScreenBtn = new javafx.scene.control.Button("全屏");
         fullScreenBtn.setOnAction(e -> toggleFullScreen());
@@ -235,7 +240,7 @@ public class MapViewController {
         controlPanel.getChildren().addAll(
             layerLabel, terrainCheckBox, buildingCheckBox, characterCheckBox,
             new Label("|"), // 分隔符
-            coordinatesCheckBox, resourceCountCheckBox,
+            coordinatesCheckBox, resourceCountCheckBox, placeholdersCheckBox,
             new Label("|"), // 分隔符
             fullScreenBtn
         );

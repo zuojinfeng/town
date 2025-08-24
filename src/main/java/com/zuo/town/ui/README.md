@@ -37,7 +37,7 @@ mvn javafx:run
 ### 方式二：运行主类
 
 ```bash
-java -cp target/classes com.zuo.town.ui.TownGuiApplication
+java -cp target/classes com.zuo.town.TownGuiApplication
 ```
 
 ### 方式三：运行演示程序
@@ -155,7 +155,7 @@ private static final int CELL_SIZE = 40; // 修改此值 (当前为40像素)
 
 ## 🔗 相关文件
 
-- `com.zuo.town.ui.TownGuiApplication` - 主应用程序
+- `com.zuo.town.TownGuiApplication` - 主应用程序
 - `com.zuo.town.ui.demo.TerrainRenderDemo` - 演示程序
 - `com.zuo.town.ui.config.TerrainColorConfig` - 颜色配置
 - `com.zuo.town.ui.renderer.MapRenderer` - 渲染引擎

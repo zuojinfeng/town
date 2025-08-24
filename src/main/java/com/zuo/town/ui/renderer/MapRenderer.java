@@ -1,5 +1,6 @@
 package com.zuo.town.ui.renderer;
 
+import com.zuo.town.core.GameManager;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.IGameCell;
@@ -12,6 +13,7 @@ import javafx.scene.paint.Color;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -80,6 +82,10 @@ public class MapRenderer {
      * 渲染整个地图
      */
     public void render() {
+
+        Map<String, IGameCell> allCells = gameMap.getAllCells();
+
+
         if (gameMap == null) {
             return;
         }
@@ -165,7 +171,7 @@ public class MapRenderer {
     private void renderBuildings() {
         // TODO: 当有建筑数据时实现
         // 这里需要从GameManager获取建筑列表
-        renderPlaceholder(Color.BROWN, "B");
+        GameManager.getInstance();
     }
     
     /**
@@ -189,18 +195,6 @@ public class MapRenderer {
         
         // 在一些随机位置放置占位符
         gc.setFill(color);
-        for (int i = 0; i < 5; i++) {
-            int x = (int) (Math.random() * gameMap.getWidth());
-            int y = (int) (Math.random() * gameMap.getHeight());
-            
-            // 绘制圆形表示建筑或角色
-            gc.fillOval(x * CELL_SIZE + offsetX + 2, y * CELL_SIZE + offsetY + 2, CELL_SIZE - 4, CELL_SIZE - 4);
-            
-            // 绘制标识符
-            gc.setFill(Color.WHITE);
-            gc.fillText(symbol, x * CELL_SIZE + offsetX + CELL_SIZE/2 - 3, y * CELL_SIZE + offsetY + CELL_SIZE/2 + 3);
-            gc.setFill(color);
-        }
     }
     
     /**

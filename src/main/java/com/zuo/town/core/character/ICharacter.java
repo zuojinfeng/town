@@ -11,6 +11,10 @@ import java.util.List;
 public interface ICharacter extends GameObject {
 
 
+    Integer getId();
+
+    String getName();
+
     /**
      * 获取角色私有资源数量
      */

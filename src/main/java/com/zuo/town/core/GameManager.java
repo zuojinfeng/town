@@ -1,5 +1,7 @@
 package com.zuo.town.core;
 
+import com.zuo.town.core.building.IBuilding;
+import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTimeImpl;
 import com.zuo.town.core.time.GameTime;
@@ -8,6 +10,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class GameManager extends Thread{
 
@@ -22,6 +25,11 @@ public class GameManager extends Thread{
     @Getter
     private GameMap gameMap;
 
+    @Getter
+    private ConcurrentHashMap<Integer, ICharacter> characterMap = null;
+    @Getter
+    private ConcurrentHashMap<String, IBuilding> buildingMap = null;
+
     // 默认地图大小
     private static final int DEFAULT_MAP_WIDTH = 50;
     private static final int DEFAULT_MAP_HEIGHT = 50;
@@ -32,6 +40,7 @@ public class GameManager extends Thread{
         this.gameTime = new GameTimeImpl();
         // 初始化游戏地图
         this.gameMap = new GameMap(DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT);
+        characterMap = new ConcurrentHashMap<>();
         // 将地图添加到游戏对象列表中，以便每帧更新
         addGameObject(gameMap);
     }
@@ -126,5 +135,18 @@ public class GameManager extends Thread{
      */
     public void resetGameMap() {
         createNewGameMap(DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT);
+    }
+
+
+    public static void registerCharacter(ICharacter character) {
+        GameManager instance = getInstance();
+        instance.getCharacterMap().put(character.getId(), character);
+    }
+
+
+    public static void registerBuilding(IBuilding iBuilding) {
+        GameManager instance = getInstance();
+        ConcurrentHashMap<String, IBuilding> map = instance.getBuildingMap();
+        map.put(iBuilding.toString(), iBuilding);
     }
 }

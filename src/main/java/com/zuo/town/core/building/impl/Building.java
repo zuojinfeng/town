@@ -15,7 +15,7 @@ import java.util.Map;
  * 建筑实现类
  */
 @Data
-public class Building implements IBuilding {
+public abstract class Building implements IBuilding {
     
     private IGameCell gameCell; // 建筑位置
     private ICharacter master; // 建筑主人

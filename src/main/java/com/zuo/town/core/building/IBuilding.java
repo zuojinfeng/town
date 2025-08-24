@@ -22,10 +22,7 @@ public interface IBuilding extends GameObject {
     ICharacter getMaster();
 
 
-    /**
-     * 建造花费
-     */
-    Map<IResource.IResourceEnum, Integer> getCreateCoast();
+
 
 
     @Override
