@@ -3,6 +3,7 @@ package com.zuo.town.core;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.executor.CreateCharacterExecutor;
+import com.zuo.town.core.character.impl.Character;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTimeImpl;
 import com.zuo.town.core.time.GameTime;
@@ -154,5 +155,10 @@ public class GameManager extends Thread{
     public static <T> T getBean(Class<T> tClass) {
         GameManager instance = getInstance();
         return instance.springApp.getBean(tClass);
+    }
+
+    public void addCharacter(Character character) {
+        characterMap.put(character.getId(), character);
+        addGameObject(character);
     }
 }

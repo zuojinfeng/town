@@ -633,12 +633,13 @@ public class MapViewController {
             // CreateCharacterExecutor executor = new CreateCharacterExecutor();
             // executor.execute(cmd);
 
-            CreateCharacterExecutor bean = GameManager.getBean(CreateCharacterExecutor.class);
+            CreateCharacterExecutor executor = GameManager.getBean(CreateCharacterExecutor.class);
             CreateCharacterCmd.Builder builder = new CreateCharacterCmd.Builder();
             builder.balance(BigDecimal.valueOf(100))
                             .name("a")
                                     .birthdate(GameManager.getInstance().getGameTime().copy());
 
+            executor.execute(builder.build());
 
 
             updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建小人");

@@ -11,7 +11,7 @@ import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;
 import lombok.Data;
 import org.springframework.ai.chat.client.ChatClient;
-
+import java.util.concurrent.atomic.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
@@ -26,6 +26,8 @@ import java.util.function.Function;
 @Data
 public class Character implements ICharacter {
 
+    private static volatile AtomicInteger atomicInteger = new AtomicInteger();
+
     private Integer id;
     private String name; // 角色名称
     private GameTime birthdate; // 出生日期
@@ -39,6 +41,7 @@ public class Character implements ICharacter {
     private ChatClient chatClient; // AI客户端
     
     public Character(String name, GameTime birthdate, BigDecimal balance) {
+        id = atomicInteger.getAndAdd(1);
         this.name = name;
         this.birthdate = birthdate;
         this.balance = balance != null ? balance : BigDecimal.ZERO;
@@ -46,7 +49,7 @@ public class Character implements ICharacter {
         this.fullness = new BigDecimal("100.0");
         this.resources = new HashMap<>();
         this.taskQueue = new LinkedList<>();
-        
+
         // 初始化所有资源类型为0
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
             resources.put(resourceEnum, 0);

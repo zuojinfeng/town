@@ -1,5 +1,6 @@
 package com.zuo.town.core.character.executor;
 
+import com.zuo.town.core.GameManager;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.cmd.CreateCharacterCmd;
 import com.zuo.town.core.character.impl.Character;
@@ -18,6 +19,8 @@ public class CreateCharacterExecutor {
         }
         
         // 创建角色实例
-        return new Character(cmd.getName(), cmd.getBirthdate(), cmd.getBalance());
+        Character character = new Character(cmd.getName(), cmd.getBirthdate(), cmd.getBalance());
+        GameManager.getInstance().addCharacter(character);
+        return character;
     }
 }
