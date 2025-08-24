@@ -1,7 +1,7 @@
 package com.zuo.town.core.building;
 
 import com.zuo.town.core.GameObject;
-import com.zuo.town.core.GameTime;
+import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;

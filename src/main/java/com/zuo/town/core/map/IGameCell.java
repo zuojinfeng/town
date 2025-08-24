@@ -1,7 +1,7 @@
 package com.zuo.town.core.map;
 
 import com.zuo.town.core.GameObject;
-import com.zuo.town.core.GameTime;
+import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.resource.IResource;
 
 public interface IGameCell extends GameObject {

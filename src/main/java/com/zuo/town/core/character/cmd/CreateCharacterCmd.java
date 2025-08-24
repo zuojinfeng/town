@@ -1,7 +1,7 @@
 package com.zuo.town.core.character.cmd;
 
 
-import com.zuo.town.core.GameTime;
+import com.zuo.town.core.time.GameTime;
 
 import java.math.BigDecimal;
 
@@ -10,6 +10,53 @@ import java.math.BigDecimal;
  */
 public class CreateCharacterCmd {
     private String name;
-    private GameTime Birthdate;
+    private GameTime birthdate;
     private BigDecimal balance;
+
+    private CreateCharacterCmd(Builder builder) {
+        this.name = builder.name;
+        this.birthdate = builder.birthdate;
+        this.balance = builder.balance;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public GameTime getBirthdate() {
+        return birthdate;
+    }
+
+    public BigDecimal getBalance() {
+        return balance;
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private String name;
+        private GameTime birthdate;
+        private BigDecimal balance;
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder birthdate(GameTime birthdate) {
+            this.birthdate = birthdate;
+            return this;
+        }
+
+        public Builder balance(BigDecimal balance) {
+            this.balance = balance;
+            return this;
+        }
+
+        public CreateCharacterCmd build() {
+            return new CreateCharacterCmd(this);
+        }
+    }
 }

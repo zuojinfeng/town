@@ -1,10 +1,10 @@
 package com.zuo.town.core;
 
+import com.zuo.town.core.time.GameTimeImpl;
+import com.zuo.town.core.time.GameTime;
 import org.springframework.context.ConfigurableApplicationContext;
 
-import java.util.AbstractList;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 public class GameManager extends Thread{
@@ -13,27 +13,51 @@ public class GameManager extends Thread{
 
     private ConfigurableApplicationContext springApp;
 
-    private volatile GameManager gameManager;
+    private static volatile GameManager gameManager;
 
     private GameTime gameTime;
+
+    private GameManager(ConfigurableApplicationContext springApp) {
+        this.springApp = springApp;
+        // 初始化游戏时间
+        this.gameTime = new GameTimeImpl();
+    }
 
     /**
      * 这里实现一个单例模式
      */
-    public GameManager getGameManager(ConfigurableApplicationContext run) {
-        //TODO
-        return null;
+    public static GameManager getGameManager(ConfigurableApplicationContext run) {
+        if (gameManager == null) {
+            synchronized (GameManager.class) {
+                if (gameManager == null) {
+                    gameManager = new GameManager(run);
+                }
+            }
+        }
+        return gameManager;
     }
 
 
     @Override
     public void run() {
         while (true) {
-            // TODO 保证每秒只执行一次
-
-            this.update(gameTime);
-
-            gameTime.addActualSecond(1);
+            try {
+                // 保证每秒只执行一次
+                long startTime = System.currentTimeMillis();
+                
+                this.update(gameTime);
+                gameTime.addActualSecond(1);
+                
+                long endTime = System.currentTimeMillis();
+                long sleepTime = 1000 - (endTime - startTime);
+                
+                if (sleepTime > 0) {
+                    Thread.sleep(sleepTime);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
     }
 

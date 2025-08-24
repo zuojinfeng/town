@@ -1,4 +1,4 @@
-package com.zuo.town.core;
+package com.zuo.town.core.time;
 
 /**
  * 游戏时间

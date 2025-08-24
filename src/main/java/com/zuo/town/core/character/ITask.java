@@ -1,6 +1,6 @@
 package com.zuo.town.core.character;
 
-import com.zuo.town.core.GameTime;
+import com.zuo.town.core.time.GameTime;
 
 public interface ITask {
     /**
