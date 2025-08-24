@@ -7,9 +7,4 @@ public interface IGameMap {
      */
     IGameCell getGameCell(int x, int y);
 
-
-    /**
-     * 创建一个随机地图
-     */
-    IGameMap getInstance(int x, int y);
 }

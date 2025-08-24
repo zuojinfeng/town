@@ -1,7 +1,9 @@
 package com.zuo.town.core;
 
+import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTimeImpl;
 import com.zuo.town.core.time.GameTime;
+import lombok.Getter;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.ArrayList;
@@ -17,6 +19,9 @@ public class GameManager extends Thread{
 
     private GameTime gameTime;
 
+    private GameMap gameMap;
+
+
     private GameManager(ConfigurableApplicationContext springApp) {
         this.springApp = springApp;
         // 初始化游戏时间
@@ -26,7 +31,7 @@ public class GameManager extends Thread{
     /**
      * 这里实现一个单例模式
      */
-    public static GameManager getGameManager(ConfigurableApplicationContext run) {
+    public static GameManager createInstance(ConfigurableApplicationContext run) {
         if (gameManager == null) {
             synchronized (GameManager.class) {
                 if (gameManager == null) {
@@ -36,8 +41,9 @@ public class GameManager extends Thread{
         }
         return gameManager;
     }
-
-
+    public static GameManager getInstance() {
+        return gameManager;
+    }
     @Override
     public void run() {
         while (true) {

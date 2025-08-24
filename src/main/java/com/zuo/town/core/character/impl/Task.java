@@ -4,6 +4,8 @@ import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ITask;
 import lombok.Data;
 
+import java.util.function.Function;
+
 /**
  * 任务实现类
  */
@@ -16,8 +18,10 @@ public class Task implements ITask {
     private GameTime endTime; // 结束时间
     private ITask nextTask; // 下一个任务
     private boolean isCompleted; // 是否已完成
+    private Function<Object, String> call;
+    private Object object;
     
-    public Task(int allTime, GameTime startTime) {
+    public Task(int allTime, GameTime startTime, Object object, Function<Object, String> call) {
         this.allTime = allTime;
         this.remindTime = allTime;
         this.startTime = startTime;
@@ -98,6 +102,7 @@ public class Task implements ITask {
     public void complete() {
         this.isCompleted = true;
         this.remindTime = 0;
+        call.apply(object);
     }
     
     /**

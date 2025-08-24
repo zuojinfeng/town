@@ -14,7 +14,7 @@ import java.util.Random;
  */
 @Data
 public class GameMap implements IGameMap {
-    
+    private volatile static IGameMap iGameMap;
     private int width;
     private int height;
     private Map<String, IGameCell> cells; // 使用"x,y"作为key
@@ -32,9 +32,15 @@ public class GameMap implements IGameMap {
         return cells.get(key);
     }
 
-    @Override
-    public IGameMap getInstance(int x, int y) {
-        return new GameMap(x, y);
+    public static IGameMap getInstance() {
+
+        if (iGameMap == null) {
+            // TODO 单例模式
+        }
+
+        return iGameMap;
+
+
     }
     
     /**

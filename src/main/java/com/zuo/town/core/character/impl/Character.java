@@ -1,5 +1,8 @@
 package com.zuo.town.core.character.impl;
 
+import com.zuo.town.core.GameManager;
+import com.zuo.town.core.map.IGameMap;
+import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
@@ -15,6 +18,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Queue;
+import java.util.function.Function;
 
 /**
  * 角色实现类
@@ -60,15 +64,22 @@ public class Character implements ICharacter {
         int moveTime = calculateMoveTime(x, y); // 移动耗时（分钟）
         
         GameTime currentTime = getCurrentGameTime();
-        Task moveTask = new Task(moveTime, currentTime) {
+        Task moveTask = new Task(moveTime, currentTime, this, new Function<Object, String>() {
+
             @Override
-            public void complete() {
-                super.complete();
-                // 移动完成后更新位置
-                // 这里需要通过GameMap获取目标位置的GameCell
-                // cell = gameMap.getGameCell(x, y);
+            public String apply(Object object) {
+                if (!(object instanceof Character character)) {
+                    return "任务回调异常";
+                }
+
+                IGameMap instance = GameMap.getInstance();
+                IGameCell gameCell = instance.getGameCell(x, y);
+                character.setCell(gameCell);
+                return "移动成功";
             }
-        };
+        });
+
+
         
         taskQueue.offer(moveTask);
         
