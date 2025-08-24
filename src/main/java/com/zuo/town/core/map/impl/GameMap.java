@@ -228,6 +228,23 @@ public class GameMap implements IGameMap, GameObject {
         return x >= 0 && x < width && y >= 0 && y < height;
     }
     
+    /**
+     * 更新指定位置的地块
+     * @param x X坐标
+     * @param y Y坐标
+     * @param newCell 新的地块
+     * @return 是否更新成功
+     */
+    public boolean updateCell(int x, int y, IGameCell newCell) {
+        if (!isValidCoordinate(x, y)) {
+            return false;
+        }
+        
+        String key = x + "," + y;
+        cells.put(key, newCell);
+        return true;
+    }
+    
     @Override
     public void update(GameTime gameTime) {
         // 更新地图中的所有地块

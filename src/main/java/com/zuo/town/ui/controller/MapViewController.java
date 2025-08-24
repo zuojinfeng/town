@@ -2,6 +2,8 @@ package com.zuo.town.ui.controller;
 
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.map.IGameCell;
+import com.zuo.town.core.map.cmd.ChangeTerrainCmd;
+import com.zuo.town.core.map.executor.ChangeTerrainExecutor;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.ui.component.CellDetailPanel;
 import com.zuo.town.ui.model.RenderLayer;
@@ -11,8 +13,13 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -58,6 +65,11 @@ public class MapViewController {
     // 全屏相关
     private boolean isFullScreen = false;
     
+    // 右键菜单相关
+    private ContextMenu contextMenu;
+    private int selectedCellX = -1;
+    private int selectedCellY = -1;
+    
     public MapViewController(Stage primaryStage) {
         this.primaryStage = primaryStage;
         this.mapCanvas = new Canvas();
@@ -86,6 +98,9 @@ public class MapViewController {
         
         // 创建详细信息面板
         cellDetailPanel = new CellDetailPanel();
+        
+        // 初始化右键菜单
+        initializeContextMenu();
         
         // 添加交互事件
         setupMapInteractions();
@@ -132,13 +147,21 @@ public class MapViewController {
      * 设置地图交互事件
      */
     private void setupMapInteractions() {
-        // 鼠标点击事件 - 显示详细信息
+        // 鼠标点击事件 - 显示详细信息或右键菜单
         mapCanvas.setOnMouseClicked(event -> {
             if (!isDragging) { // 只有在非拖动状态下才响应点击
                 int[] coords = mapRenderer.getMapCoordinateFromPixel(event.getX(), event.getY());
                 if (coords != null && gameManager != null) {
-                    IGameCell cell = gameManager.getGameMap().getGameCell(coords[0], coords[1]);
-                    cellDetailPanel.showCellDetail(cell, coords[0], coords[1]);
+                    if (event.getButton() == MouseButton.PRIMARY) {
+                        // 左键点击 - 显示详细信息
+                        IGameCell cell = gameManager.getGameMap().getGameCell(coords[0], coords[1]);
+                        cellDetailPanel.showCellDetail(cell, coords[0], coords[1]);
+                    } else if (event.getButton() == MouseButton.SECONDARY) {
+                        // 右键点击 - 显示上下文菜单
+                        selectedCellX = coords[0];
+                        selectedCellY = coords[1];
+                        showContextMenu(event.getX(), event.getY());
+                    }
                 }
             }
         });
@@ -514,6 +537,193 @@ public class MapViewController {
             gameManager.resetGameMap();
             mapRenderer.setGameMap(gameManager.getGameMap());
             mapRenderer.render();
+        }
+    }
+    
+    /**
+     * 初始化右键上下文菜单
+     */
+    private void initializeContextMenu() {
+        contextMenu = new ContextMenu();
+        
+        // 新建小人菜单项
+        MenuItem createCharacterItem = new MenuItem("新建小人");
+        createCharacterItem.setOnAction(e -> handleCreateCharacter());
+        
+        // 新建建筑子菜单
+        Menu createBuildingMenu = new Menu("新建建筑");
+        
+        MenuItem createHouseItem = new MenuItem("建造房屋");
+        createHouseItem.setOnAction(e -> handleCreateBuilding(1)); // 房屋类型代码
+        
+        MenuItem createFarmItem = new MenuItem("建造农场");
+        createFarmItem.setOnAction(e -> handleCreateBuilding(2)); // 农场类型代码
+        
+        MenuItem createMineItem = new MenuItem("建造矿场");
+        createMineItem.setOnAction(e -> handleCreateBuilding(3)); // 矿场类型代码
+        
+        MenuItem createWarehouseItem = new MenuItem("建造仓库");
+        createWarehouseItem.setOnAction(e -> handleCreateBuilding(4)); // 仓库类型代码
+        
+        createBuildingMenu.getItems().addAll(createHouseItem, createFarmItem, createMineItem, createWarehouseItem);
+        
+        // 改变地形子菜单
+        Menu changeTerrainMenu = new Menu("改变地形");
+        
+        MenuItem setGrasslandItem = new MenuItem("设置为草地");
+        setGrasslandItem.setOnAction(e -> handleChangeTerrain("GRASSLAND"));
+        
+        MenuItem setForestItem = new MenuItem("设置为森林");
+        setForestItem.setOnAction(e -> handleChangeTerrain("FOREST"));
+        
+        MenuItem setWetlandItem = new MenuItem("设置为水地");
+        setWetlandItem.setOnAction(e -> handleChangeTerrain("WETLAND"));
+        
+        MenuItem setHighlandItem = new MenuItem("设置为山地");
+        setHighlandItem.setOnAction(e -> handleChangeTerrain("HIGHLAND"));
+        
+        changeTerrainMenu.getItems().addAll(setGrasslandItem, setForestItem, setWetlandItem, setHighlandItem);
+        
+        // 添加分隔符和菜单项
+        contextMenu.getItems().addAll(
+            createCharacterItem,
+            new SeparatorMenuItem(),
+            createBuildingMenu,
+            new SeparatorMenuItem(), 
+            changeTerrainMenu
+        );
+    }
+    
+    /**
+     * 显示右键上下文菜单
+     */
+    private void showContextMenu(double x, double y) {
+        if (contextMenu != null) {
+            // 关闭之前的菜单
+            contextMenu.hide();
+            
+            // 在指定位置显示菜单
+            contextMenu.show(mapCanvas, x, y);
+        }
+    }
+    
+    /**
+     * 处理创建小人
+     */
+    private void handleCreateCharacter() {
+        if (selectedCellX >= 0 && selectedCellY >= 0) {
+            // 这里可以添加创建小人的逻辑
+            // 简化实现：直接输出信息
+            System.out.println("在位置(" + selectedCellX + "," + selectedCellY + ")创建小人");
+            
+            // TODO: 调用创建小人的命令和执行器
+            // CreateCharacterCmd cmd = CreateCharacterCmd.builder()
+            //     .setPosition(selectedCellX, selectedCellY)
+            //     .build();
+            // CreateCharacterExecutor executor = new CreateCharacterExecutor();
+            // executor.execute(cmd);
+            
+            updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建小人");
+        }
+    }
+    
+    /**
+     * 处理创建建筑
+     */
+    private void handleCreateBuilding(int buildingType) {
+        if (selectedCellX >= 0 && selectedCellY >= 0) {
+            // 这里可以添加创建建筑的逻辑
+            String buildingName = getBuildingName(buildingType);
+            System.out.println("在位置(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName);
+            
+            // TODO: 调用创建建筑的命令和执行器
+            // CreateBuildingCmd cmd = CreateBuildingCmd.builder()
+            //     .setCreateCharacterId(1) // 需要选择一个角色
+            //     .setBuildingType(buildingType)
+            //     .setPosition(selectedCellX, selectedCellY)
+            //     .build();
+            // CreateBuildingExecutor executor = new CreateBuildingExecutor();
+            // executor.execute(cmd);
+            
+            updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName);
+        }
+    }
+    
+    /**
+     * 处理改变地形
+     */
+    private void handleChangeTerrain(String terrainType) {
+        if (selectedCellX >= 0 && selectedCellY >= 0 && gameManager != null) {
+            System.out.println("将位置(" + selectedCellX + "," + selectedCellY + ")的地形改为" + getTerrainName(terrainType));
+            
+            // 创建地形改变命令
+            ChangeTerrainCmd cmd = ChangeTerrainCmd.builder()
+                .setPosition(selectedCellX, selectedCellY)
+                .setTerrainType(terrainType)
+                .build();
+            
+            // 执行地形改变
+            ChangeTerrainExecutor executor = new ChangeTerrainExecutor();
+            boolean success = executor.execute(cmd);
+            
+            if (success) {
+                updateStatusLabel("成功将(" + selectedCellX + "," + selectedCellY + ")改为" + getTerrainName(terrainType));
+                
+                // 重新渲染地图
+                mapRenderer.render();
+                
+                // 更新详细信息面板
+                IGameCell updatedCell = gameManager.getGameMap().getGameCell(selectedCellX, selectedCellY);
+                if (updatedCell != null) {
+                    cellDetailPanel.showCellDetail(updatedCell, selectedCellX, selectedCellY);
+                }
+            } else {
+                updateStatusLabel("改变地形失败！");
+            }
+        }
+    }
+    
+    /**
+     * 获取建筑名称
+     */
+    private String getBuildingName(int buildingType) {
+        switch (buildingType) {
+            case 1: return "房屋";
+            case 2: return "农场";
+            case 3: return "矿场";
+            case 4: return "仓库";
+            default: return "未知建筑";
+        }
+    }
+    
+    /**
+     * 获取地形名称
+     */
+    private String getTerrainName(String terrainType) {
+        switch (terrainType) {
+            case "GRASSLAND": return "草地";
+            case "FOREST": return "森林";
+            case "WETLAND": return "水地";
+            case "HIGHLAND": return "山地";
+            default: return "未知地形";
+        }
+    }
+    
+    /**
+     * 更新状态标签（重载方法）
+     */
+    private void updateStatusLabel(String message) {
+        if (statusLabel != null) {
+            Platform.runLater(() -> {
+                statusLabel.setText(message);
+                // 3秒后恢复原始状态
+                new Timer().schedule(new TimerTask() {
+                    @Override
+                    public void run() {
+                        Platform.runLater(() -> updateStatusLabel());
+                    }
+                }, 3000);
+            });
         }
     }
 }
