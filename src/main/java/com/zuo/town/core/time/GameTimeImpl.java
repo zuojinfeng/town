@@ -76,4 +76,14 @@ public class GameTimeImpl implements GameTime {
     public GameTime getVirtualGameTime(int second) {
         return new GameTimeImpl(this.totalSeconds + second);
     }
+
+    /**
+     * 复制时间
+     * 创建当前GameTime对象的副本，包含相同的totalSeconds值
+     * @return 新的GameTime对象副本
+     */
+    @Override
+    public GameTime copy() {
+        return new GameTimeImpl(this.totalSeconds);
+    }
 }

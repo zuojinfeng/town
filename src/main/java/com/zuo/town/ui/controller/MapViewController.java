@@ -1,6 +1,8 @@
 package com.zuo.town.ui.controller;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.character.cmd.CreateCharacterCmd;
+import com.zuo.town.core.character.executor.CreateCharacterExecutor;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.cmd.ChangeTerrainCmd;
 import com.zuo.town.core.map.executor.ChangeTerrainExecutor;
@@ -24,6 +26,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.Timer;
@@ -310,6 +313,10 @@ public class MapViewController {
             // 设置地图
             GameMap gameMap = gameManager.getGameMap();
             mapRenderer.setGameMap(gameMap);
+            
+            // 应用初始显示选项设置
+            updateDisplayOptions();
+            updateRenderLayers();
             
             // 初始渲染
             mapRenderer.render();
@@ -602,8 +609,11 @@ public class MapViewController {
             // 关闭之前的菜单
             contextMenu.hide();
             
-            // 在指定位置显示菜单
-            contextMenu.show(mapCanvas, x, y);
+            // 将Canvas局部坐标转换为屏幕坐标
+            javafx.geometry.Point2D screenPoint = mapCanvas.localToScreen(x, y);
+            
+            // 在屏幕坐标位置显示菜单
+            contextMenu.show(mapCanvas, screenPoint.getX(), screenPoint.getY());
         }
     }
     
@@ -622,7 +632,15 @@ public class MapViewController {
             //     .build();
             // CreateCharacterExecutor executor = new CreateCharacterExecutor();
             // executor.execute(cmd);
-            
+
+            CreateCharacterExecutor bean = GameManager.getBean(CreateCharacterExecutor.class);
+            CreateCharacterCmd.Builder builder = new CreateCharacterCmd.Builder();
+            builder.balance(BigDecimal.valueOf(100))
+                            .name("a")
+                                    .birthdate(GameManager.getInstance().getGameTime().copy());
+
+
+
             updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建小人");
         }
     }

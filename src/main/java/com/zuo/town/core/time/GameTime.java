@@ -44,4 +44,7 @@ public interface GameTime {
      * @return 新建的GameTime对象
      */
     GameTime getVirtualGameTime(int second);
+
+
+    GameTime copy();
 }
