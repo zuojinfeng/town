@@ -7,8 +7,9 @@ import java.util.function.Function;
 public interface   ITask<T> {
 
     Integer MOVING = 1;
-    Integer BUILDING_WORKING = 2;
-    Integer TERRAIN_WORKING = 3;
+    Integer BUILD_BUILDING = 2;
+    Integer BUILDING_WORKING = 3;
+    Integer EXPLOIT_RESOURCE= 4;
     /**
      * 获取任务耗时 单位分钟
      */
