@@ -12,11 +12,15 @@ public class CreateCharacterCmd {
     private String name;
     private GameTime birthdate;
     private BigDecimal balance;
+    private int x; // X坐标
+    private int y; // Y坐标
 
     private CreateCharacterCmd(Builder builder) {
         this.name = builder.name;
         this.birthdate = builder.birthdate;
         this.balance = builder.balance;
+        this.x = builder.x;
+        this.y = builder.y;
     }
 
     public String getName() {
@@ -29,6 +33,14 @@ public class CreateCharacterCmd {
 
     public BigDecimal getBalance() {
         return balance;
+    }
+    
+    public int getX() {
+        return x;
+    }
+    
+    public int getY() {
+        return y;
     }
 
     public static Builder builder() {

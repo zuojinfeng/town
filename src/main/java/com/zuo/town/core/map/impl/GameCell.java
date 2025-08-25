@@ -100,4 +100,9 @@ public class GameCell implements IGameCell {
             return harvested;
         }
     }
+
+    @Override
+    public boolean moveAble() {
+        return true;
+    }
 }

@@ -25,7 +25,7 @@ public interface ICharacter extends GameObject {
      * 前往某个位置
      * 这里把前往某地加入任务队列中
      */
-    int moveTo(int x, int y);
+    void moveTo(int x, int y);
 
 
     /**
@@ -66,5 +66,8 @@ public interface ICharacter extends GameObject {
      * 当角色可以调用的方法变更时候重新创建客户端
      */
     ChatClient updateChatClient();
+
+
+    void appendTask(ITask iTask);
 
 }

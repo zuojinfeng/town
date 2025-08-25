@@ -1,6 +1,7 @@
 package com.zuo.town.ui.controller;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.cmd.CreateCharacterCmd;
 import com.zuo.town.core.character.executor.CreateCharacterExecutor;
 import com.zuo.town.core.map.IGameCell;
@@ -622,27 +623,34 @@ public class MapViewController {
      */
     private void handleCreateCharacter() {
         if (selectedCellX >= 0 && selectedCellY >= 0) {
-            // 这里可以添加创建小人的逻辑
-            // 简化实现：直接输出信息
-            System.out.println("在位置(" + selectedCellX + "," + selectedCellY + ")创建小人");
-            
-            // TODO: 调用创建小人的命令和执行器
-            // CreateCharacterCmd cmd = CreateCharacterCmd.builder()
-            //     .setPosition(selectedCellX, selectedCellY)
-            //     .build();
-            // CreateCharacterExecutor executor = new CreateCharacterExecutor();
-            // executor.execute(cmd);
-
-            CreateCharacterExecutor executor = GameManager.getBean(CreateCharacterExecutor.class);
-            CreateCharacterCmd.Builder builder = new CreateCharacterCmd.Builder();
-            builder.balance(BigDecimal.valueOf(100))
-                            .name("a")
-                                    .birthdate(GameManager.getInstance().getGameTime().copy());
-
-            executor.execute(builder.build());
-
-
-            updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建小人");
+            try {
+                // 创建角色命令，传入右键点击的XY坐标
+                CreateCharacterExecutor executor = GameManager.getBean(CreateCharacterExecutor.class);
+                CreateCharacterCmd cmd = CreateCharacterCmd.builder()
+                    .name("小人_" + System.currentTimeMillis() % 10000) // 生成唯一名称
+                    .balance(BigDecimal.valueOf(100)) // 初始金钱
+                    .birthdate(GameManager.getInstance().getGameTime().copy()) // 当前游戏时间作为出生日期
+                    .x(selectedCellX) // 传入X坐标
+                    .y(selectedCellY) // 传入Y坐标
+                    .build();
+                
+                // 执行创建命令
+                ICharacter newCharacter = executor.execute(cmd);
+                
+                System.out.println("成功在位置(" + selectedCellX + "," + selectedCellY + ")创建角色: " + newCharacter.getName());
+                updateStatusLabel("成功在(" + selectedCellX + "," + selectedCellY + ")创建角色: " + newCharacter.getName());
+                
+                // 重新渲染地图以显示新角色
+                if (mapRenderer != null) {
+                    mapRenderer.render();
+                }
+                
+            } catch (Exception e) {
+                System.err.println("创建角色失败: " + e.getMessage());
+                updateStatusLabel("创建角色失败: " + e.getMessage());
+            }
+        } else {
+            updateStatusLabel("请先右键点击选择位置");
         }
     }
     

@@ -1,6 +1,9 @@
 package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.character.CharacterThreadLocal;
+import com.zuo.town.core.character.tool.GetUserInfoTool;
+import com.zuo.town.core.character.tool.MoveTool;
 import com.zuo.town.core.map.IGameMap;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTime;
@@ -11,13 +14,15 @@ import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;
 import lombok.Data;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.deepseek.api.DeepSeekApi;
+import org.springframework.ai.tool.ToolCallback;
+
+import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Map;
-import java.util.Queue;
 import java.util.function.Function;
 
 /**
@@ -25,6 +30,12 @@ import java.util.function.Function;
  */
 @Data
 public class Character implements ICharacter {
+
+    private static final  String SYS_CHARACTER_PROMPT = """
+            你是一个生活在小镇的居民，系统将给你提供各种小镇操作相关的功能，你可以按照自己的想法在小镇生活。
+            """;
+
+
 
     private static volatile AtomicInteger atomicInteger = new AtomicInteger();
 
@@ -37,8 +48,9 @@ public class Character implements ICharacter {
     private IGameCell cell; // 当前位置
     private Map<IResource.IResourceEnum, Integer> resources; // 私有资源
     private Queue<ITask> taskQueue; // 任务队列
-    private ITask currentTask; // 当前任务
+    private volatile ITask currentTask; // 当前任务
     private ChatClient chatClient; // AI客户端
+    private volatile Boolean isCalling = false;
     
     public Character(String name, GameTime birthdate, BigDecimal balance) {
         id = atomicInteger.getAndAdd(1);
@@ -54,6 +66,9 @@ public class Character implements ICharacter {
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
             resources.put(resourceEnum, 0);
         }
+
+        updateChatClient();
+
     }
 
     @Override
@@ -62,36 +77,9 @@ public class Character implements ICharacter {
     }
 
     @Override
-    public int moveTo(int x, int y) {
-        // 创建移动任务并加入任务队列
-        // 这里简化处理，实际应该根据距离计算移动时间
-        int moveTime = calculateMoveTime(x, y); // 移动耗时（分钟）
-        
-        GameTime currentTime = getCurrentGameTime();
-        Task moveTask = new Task(moveTime, currentTime, this, new Function<Object, String>() {
-
-            @Override
-            public String apply(Object object) {
-                if (!(object instanceof Character character)) {
-                    return "任务回调异常";
-                }
-
-                IGameMap instance = GameManager.getInstance().getGameMap();
-                IGameCell gameCell = instance.getGameCell(x, y);
-                character.setCell(gameCell);
-                return "移动成功";
-            }
-        });
-
-
-        
-        taskQueue.offer(moveTask);
-        
-        if (currentTask == null) {
-            currentTask = taskQueue.poll();
-        }
-        
-        return moveTime;
+    public void moveTo(int x, int y) {
+        IGameCell gameCell = GameManager.getInstance().getGameMap().getGameCell(x,y);
+        this.setCell(gameCell);
     }
 
     @Override
@@ -126,9 +114,25 @@ public class Character implements ICharacter {
 
     @Override
     public ChatClient updateChatClient() {
-        // TODO: 这里需要重新创建ChatClient，当角色可调用方法变更时
-        // 需要Spring AI的支持
+        ChatModel bean = GameManager.getBean(ChatModel.class);
+
+        this.chatClient = ChatClient
+                .builder(bean)
+                .defaultSystem(SYS_CHARACTER_PROMPT)
+                .build();
+
         return chatClient;
+    }
+
+    private List<Object> getUserTools() {
+        List<Object> objects = new ArrayList<>();
+        GetUserInfoTool getUserInfoTool = new GetUserInfoTool();
+
+        objects.add(getUserInfoTool); // 查看个人信息
+        MoveTool moveTool = new MoveTool();
+        objects.add(moveTool);
+
+        return objects;
     }
 
     @Override
@@ -142,6 +146,8 @@ public class Character implements ICharacter {
                     currentTask = taskQueue.poll(); // 获取下一个任务
                 }
             }
+        }else {
+            callAI();
         }
         
         // 每分钟消耗饱腹度
@@ -153,6 +159,25 @@ public class Character implements ICharacter {
         if (fullness.compareTo(BigDecimal.ZERO) <= 0) {
             decreaseHealth(new BigDecimal("1.0"));
         }
+    }
+
+    private void callAI() {
+        synchronized (this) {
+            if (this.isCalling) {
+                return;
+            }
+            this.isCalling = true;
+        }
+
+
+        Thread.startVirtualThread(() -> {
+            CharacterThreadLocal.set(this); // 让ai知道是哪个对象调用
+            ChatResponse chatResponse = chatClient.prompt()
+                    .tools(getUserTools())
+                    .call().chatResponse();
+            chatResponse.getResult().getOutput().getText();
+            isCalling = false;
+        });
     }
 
     @Override
@@ -266,5 +291,21 @@ public class Character implements ICharacter {
     private GameTime getCurrentGameTime() {
         // TODO: 需要从GameManager获取当前时间
         return new GameTimeImpl(); // 临时返回新的时间对象
+    }
+
+    @Override
+    public void appendTask(ITask iTask) {
+        synchronized (this) {
+            if (this.getCurrentTask() == null) {
+                this.currentTask = iTask;
+            }else {
+                ITask task = this.getCurrentTask();
+                task.getNextTask();
+                while (task.hasNextTask()) {
+                    task = task.getNextTask();
+                }
+                task.setNextTask(iTask);
+            }
+        }
     }
 }

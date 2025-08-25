@@ -3,6 +3,10 @@ package com.zuo.town.core.character;
 import com.zuo.town.core.time.GameTime;
 
 public interface ITask {
+
+    Integer MOVING = 1;
+    Integer BUILDING_WORKING = 2;
+    Integer TERRAIN_WORKING = 3;
     /**
      * 获取任务耗时 单位分钟
      */
@@ -31,4 +35,7 @@ public interface ITask {
      */
     ITask getNextTask();
 
+    boolean hasNextTask();
+
+    void setNextTask(ITask iTask);
 }

@@ -10,7 +10,7 @@ import java.util.function.Function;
  * 任务实现类
  */
 @Data
-public class Task implements ITask {
+public  class  Task <T> implements ITask {
     
     private int allTime; // 任务总耗时（分钟）
     private int remindTime; // 剩余时间（分钟）
@@ -18,10 +18,11 @@ public class Task implements ITask {
     private GameTime endTime; // 结束时间
     private ITask nextTask; // 下一个任务
     private boolean isCompleted; // 是否已完成
-    private Function<Object, String> call;
-    private Object object;
+    private Integer workType;
+    private Function<T, String> call;
+    private T object;
     
-    public Task(int allTime, GameTime startTime, Object object, Function<Object, String> call) {
+    public <T> Task(int allTime, GameTime startTime, T t, Function<T, String> call) {
         this.allTime = allTime;
         this.remindTime = allTime;
         this.startTime = startTime;
@@ -111,4 +112,14 @@ public class Task implements ITask {
     public boolean isCompleted() {
         return isCompleted;
     }
+
+    @Override
+    public boolean hasNextTask() {
+        if (getNextTask() == null) {
+            return false;
+        }
+        return true;
+    }
+
+
 }

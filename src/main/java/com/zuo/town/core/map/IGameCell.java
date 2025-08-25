@@ -38,4 +38,6 @@ public interface IGameCell extends GameObject {
      */
     @Override
     void update(GameTime gameTime);
+
+    boolean moveAble();
 }

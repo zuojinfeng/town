@@ -178,9 +178,44 @@ public class MapRenderer {
      * 渲染角色层
      */
     private void renderCharacters() {
-        // TODO: 当有角色数据时实现
-        // 这里需要从GameManager获取角色列表
-        renderPlaceholder(Color.RED.deriveColor(0, 1, 1, CHARACTER_OPACITY), "C");
+        // 从 GameManager 获取角色列表
+        GameManager gameManager = GameManager.getInstance();
+        if (gameManager != null && gameManager.getCharacterMap() != null) {
+            // 为坐标轴留出空间的偏移
+            int offsetX = 30; // Y轴宽度
+            int offsetY = 25; // X轴高度
+            
+            // 遍历所有角色
+            gameManager.getCharacterMap().values().forEach(character -> {
+                if (character.getCell() != null) {
+                    int cellX = character.getCell().getX();
+                    int cellY = character.getCell().getY();
+                    
+                    // 计算渲染位置
+                    double renderX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0 - 10; // 居中
+                    double renderY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0 - 10;
+                    
+                    // 绘制角色图标（圆形）
+                    gc.setFill(Color.BLUE.deriveColor(0, 1, 1, CHARACTER_OPACITY));
+                    gc.fillOval(renderX, renderY, 20, 20);
+                    
+                    // 绘制边框
+                    gc.setStroke(Color.DARKBLUE);
+                    gc.setLineWidth(2);
+                    gc.strokeOval(renderX, renderY, 20, 20);
+                    
+                    // 显示角色名称（可选）
+                    if (character.getName() != null && !character.getName().isEmpty()) {
+                        gc.setFill(Color.BLACK);
+                        gc.setFont(javafx.scene.text.Font.font(8));
+                        gc.fillText(character.getName(), renderX - 5, renderY + 35);
+                    }
+                }
+            });
+        }
+        
+        // 如果没有真实角色数据，可以显示占位符（可选）
+        // renderPlaceholder(Color.RED.deriveColor(0, 1, 1, CHARACTER_OPACITY), "C");
     }
     
     /**
