@@ -136,16 +136,23 @@ public class Character implements ICharacter {
     public void update(GameTime gameTime) {
         // 更新当前任务
         if (currentTask != null) {
-            GameTime endTime = currentTask.getEndTime();
 
-            if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
-                String result = currentTask.call();
-                if (currentTask.hasNextTask()) {
-                    currentTask = currentTask.getNextTask();
-                } else {
-                    currentTask = null;
+            if (currentTask.getTaskingType().equals(ITask.MOVING)) {
+                GameTime endTime = currentTask.getEndTime();
+                if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
+                    String result = currentTask.call();
+                    if (currentTask.hasNextTask()) {
+                        currentTask = currentTask.getNextTask();
+                    } else {
+                        currentTask = null;
+                    }
                 }
+            }else if (currentTask.getTaskingType().equals(ITask.EXPLOIT_RESOURCE)) {
+                currentTask.call();
             }
+
+
+
         } else {
             callAI();
         }

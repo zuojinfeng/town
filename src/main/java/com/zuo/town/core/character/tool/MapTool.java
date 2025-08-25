@@ -58,30 +58,7 @@ public class MapTool {
         return new GameMapInfoResp(mapSize, resourceTypeRespList, terrainTypeRespList);
     }
 
-    @Tool(description = "通过资源类型获取地图上某种资源的全部位置")
-    public List<CellInfoResp> getAllCellByResourceType(int resourceTypeCode) {
-        GameMap gameMap = GameManager.getInstance().getGameMap();
 
-        List<CellInfoResp> result = new ArrayList<>();
-
-        IResource.IResourceEnum byCode = IResource.IResourceEnum.getByCode(resourceTypeCode);
-
-        if (byCode == null) {
-            return result;
-        }
-
-        Map<String, IGameCell> cells = gameMap.getCells();
-
-
-        for (IGameCell cell : cells.values()) {
-            if (byCode.equals(cell.getResource().getEnum())) {
-                CellInfoResp cellInfo = new CellInfoResp(cell.getX(), cell.getY(),
-                        new TerrainTypeResp(cell.getTerrain().getCode(), cell.getTerrain().getName()), new ResourceTypeResp(cell.getResource().getCode(), cell.getResource().getResourceName()), cell.getResourceRemindCount());
-                result.add(cellInfo);
-            }
-        }
-        return result;
-    }
 
 
 
