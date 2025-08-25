@@ -173,7 +173,7 @@ public class Character implements ICharacter {
         Thread.startVirtualThread(() -> {
             CharacterThreadLocal.set(this);
             // 让ai知道是哪个对象调用
-            ChatResponse chatResponse = chatClient.prompt("我在测试移动随便走走吧")
+            ChatResponse chatResponse = chatClient.prompt("我在测试移动随便走走吧，为了方便测试步子迈大点")
                     .tools(new MoveTool() ,new UserInfoTool(), new MapTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();

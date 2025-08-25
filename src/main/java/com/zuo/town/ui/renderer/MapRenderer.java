@@ -5,6 +5,7 @@ import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.character.impl.MovingTask;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.impl.GameMap;
+import com.zuo.town.core.time.GameTime;
 import com.zuo.town.ui.config.TerrainColorConfig;
 import com.zuo.town.ui.model.RenderLayer;
 import javafx.scene.canvas.Canvas;
@@ -180,6 +181,8 @@ public class MapRenderer {
     private void renderCharacters() {
         // 从 GameManager 获取角色列表
         GameManager gameManager = GameManager.getInstance();
+        GameTime gameTime = gameManager.getGameTime();
+
         if (gameManager != null && gameManager.getCharacterMap() != null) {
             // 为坐标轴留出空间的偏移
             int offsetX = 30; // Y轴宽度
@@ -201,7 +204,7 @@ public class MapRenderer {
                             IGameCell startCell = movingTask.getStartCell();
 
                             int allTime = movingTask.getAllTime();
-                            int remindTime = movingTask.getRemindTime();
+                            int remindTime = movingTask.getRemindTime(gameTime);
 
                             // 计算进度（0.0 - 1.0）
                             double progress = 1.0 - (double) remindTime / allTime;

@@ -29,8 +29,8 @@ public abstract class AbstractTask implements ITask {
     }
 
     @Override
-    public int getRemindTime() {
-        return startTime.getSecond();
+    public int getRemindTime(GameTime currentTime) {
+        return endTime.getAllSecond() - currentTime.getAllSecond();
     }
 
     @Override

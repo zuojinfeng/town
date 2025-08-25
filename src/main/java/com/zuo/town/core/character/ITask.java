@@ -16,7 +16,7 @@ public interface ITask {
     /**
      * 获取任务剩余时间
      */
-    int getRemindTime();
+    int getRemindTime(GameTime gameTime);
 
     /**
      * 获取任务开始时间
