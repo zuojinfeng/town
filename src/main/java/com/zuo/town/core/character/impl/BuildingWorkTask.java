@@ -1,9 +1,8 @@
 package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
-import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.character.ICharacter;
-import com.zuo.town.core.character.ITask2;
+import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.time.GameTime;
 
 public class BuildingWorkTask extends AbstractTask {
@@ -21,7 +20,7 @@ public class BuildingWorkTask extends AbstractTask {
 
     @Override
     public Integer getTaskingType() {
-        return ITask2.BUILDING_WORKING;
+        return ITask.BUILDING_WORKING;
     }
 
     @Override

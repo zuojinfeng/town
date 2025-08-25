@@ -1,8 +1,8 @@
 package com.zuo.town.ui.renderer;
 
 import com.zuo.town.core.GameManager;
-import com.zuo.town.core.building.IBuilding;
-import com.zuo.town.core.character.ICharacter;
+import com.zuo.town.core.character.ITask;
+import com.zuo.town.core.character.impl.MovingTask;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.ui.config.TerrainColorConfig;
@@ -12,8 +12,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -190,7 +190,23 @@ public class MapRenderer {
                 if (character.getCell() != null) {
                     int cellX = character.getCell().getX();
                     int cellY = character.getCell().getY();
-                    
+
+                    ITask currentTask = character.getCurrentTask();
+
+                    if (currentTask != null) {
+                        if (Objects.equals(currentTask.getTaskingType(), ITask.MOVING)) {
+                            MovingTask movingTask = (MovingTask) currentTask;
+                            // TODO 我希望在这里绘制箭头 根据起始位置，结束位置 总时间，剩余时间来移动人物在箭头上的位置
+                            IGameCell targetCell = movingTask.getTargetCell();
+                            IGameCell startCell = movingTask.getStartCell();
+
+                            int allTime = movingTask.getAllTime();
+                            int remindTime = movingTask.getRemindTime();
+
+
+                        }
+                    }
+
                     // 计算渲染位置
                     double renderX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0 - 10; // 居中
                     double renderY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0 - 10;

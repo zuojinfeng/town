@@ -6,7 +6,6 @@ import com.zuo.town.core.resource.IResource;
 import org.springframework.ai.chat.client.ChatClient;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 public interface ICharacter extends GameObject {
 
@@ -31,7 +30,7 @@ public interface ICharacter extends GameObject {
     /**
      * 获取当前任务
      */
-    ITask2 getCurrentTask();
+    ITask getCurrentTask();
 
 
     /**
@@ -68,7 +67,7 @@ public interface ICharacter extends GameObject {
     ChatClient updateChatClient();
 
 
-    void appendTask(ITask2 iTask);
+    void appendTask(ITask iTask);
 
     void addLog(String log);
 

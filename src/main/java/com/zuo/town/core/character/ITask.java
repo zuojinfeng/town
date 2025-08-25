@@ -2,14 +2,12 @@ package com.zuo.town.core.character;
 
 import com.zuo.town.core.time.GameTime;
 
-import java.util.function.Function;
-
-public interface   ITask<T> {
-
+public interface ITask {
     Integer MOVING = 1;
     Integer BUILD_BUILDING = 2;
     Integer BUILDING_WORKING = 3;
     Integer EXPLOIT_RESOURCE= 4;
+
     /**
      * 获取任务耗时 单位分钟
      */
@@ -44,11 +42,5 @@ public interface   ITask<T> {
 
     Integer getTaskingType();
 
-    public Function<T, String> getCall();
-
-    T getT();
-
-
     String call();
-
 }

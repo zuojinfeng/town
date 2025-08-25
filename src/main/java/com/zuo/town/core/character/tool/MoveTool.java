@@ -1,26 +1,15 @@
 package com.zuo.town.core.character.tool;
 
 import com.zuo.town.core.GameManager;
-import com.zuo.town.core.GameObject;
 import com.zuo.town.core.character.CharacterThreadLocal;
 import com.zuo.town.core.character.ICharacter;
-import com.zuo.town.core.character.ITask;
-import com.zuo.town.core.character.dto.CharacterInfoDTO;
-import com.zuo.town.core.character.impl.Character;
 import com.zuo.town.core.character.impl.MovingTask;
-import com.zuo.town.core.character.impl.Task;
 import com.zuo.town.core.map.IGameCell;
-import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTime;
-import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
-
-import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
 @Component
 @Slf4j
