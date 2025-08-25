@@ -2,10 +2,9 @@ package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.character.CharacterThreadLocal;
-import com.zuo.town.core.character.tool.GetUserInfoTool;
+import com.zuo.town.core.character.tool.MapTool;
+import com.zuo.town.core.character.tool.UserInfoTool;
 import com.zuo.town.core.character.tool.MoveTool;
-import com.zuo.town.core.map.IGameMap;
-import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
@@ -16,14 +15,11 @@ import lombok.Data;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.deepseek.api.DeepSeekApi;
-import org.springframework.ai.tool.ToolCallback;
 
 import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.function.Function;
 
 /**
  * 角色实现类
@@ -126,11 +122,11 @@ public class Character implements ICharacter {
 
     private List<Object> getUserTools() {
         List<Object> objects = new ArrayList<>();
-        GetUserInfoTool getUserInfoTool = new GetUserInfoTool();
+        UserInfoTool userInfoTool = new UserInfoTool();
 
-        objects.add(getUserInfoTool); // 查看个人信息
+        objects.add(userInfoTool); // 查看个人信息
         MoveTool moveTool = new MoveTool();
-        objects.add(moveTool);
+//        objects.add(moveTool);
 
         return objects;
     }
@@ -171,9 +167,10 @@ public class Character implements ICharacter {
 
 
         Thread.startVirtualThread(() -> {
-            CharacterThreadLocal.set(this); // 让ai知道是哪个对象调用
+            CharacterThreadLocal.set(this);
+            // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient.prompt()
-                    .tools(getUserTools())
+                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();
             isCalling = false;

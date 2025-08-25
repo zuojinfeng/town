@@ -13,9 +13,21 @@ public interface IResource {
         STONE(3, "石头");
         private final Integer code;
         private final String name;
+
+        public static IResourceEnum getByCode(int resourceTypeCode) {
+            for (IResourceEnum value : values()) {
+                if (value.getCode() == resourceTypeCode) {
+                    return value;
+                }
+            }
+            return null;
+        }
     }
 
     String getResourceName();
 
 
+    IResourceEnum getEnum();
+
+    int getCode();
 }

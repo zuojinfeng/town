@@ -17,4 +17,14 @@ public class Resource implements IResource {
     public String getResourceName() {
         return resourceType.getName();
     }
+
+    @Override
+    public IResourceEnum getEnum() {
+        return resourceType;
+    }
+
+    @Override
+    public int getCode() {
+        return resourceType.getCode();
+    }
 }
