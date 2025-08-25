@@ -40,7 +40,7 @@ public class MapTool {
     }
 
 
-    @Tool(description = "获取游戏信息")
+    @Tool(description = "获取游戏信息，包含地图资源类型，地形类型，地图大小等信息")
     public GameMapInfoResp getGameInfo() {
         GameSizeResp mapSize = getMapSize();
         List<ResourceTypeResp> resourceTypeRespList = new ArrayList<>();

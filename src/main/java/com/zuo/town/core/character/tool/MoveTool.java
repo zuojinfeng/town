@@ -73,7 +73,7 @@ public class MoveTool {
     }
 
 
-    @Tool(returnDirect = true)
+    @Tool(returnDirect = true, description = "移动到地图的某一个地点,如需确定地图边界可以先查看地图信息")
     public void move(MoveReq moveReq) {
         GameManager instance = GameManager.getInstance();
 

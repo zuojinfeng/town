@@ -196,14 +196,27 @@ public class MapRenderer {
                     if (currentTask != null) {
                         if (Objects.equals(currentTask.getTaskingType(), ITask.MOVING)) {
                             MovingTask movingTask = (MovingTask) currentTask;
-                            // TODO 我希望在这里绘制箭头 根据起始位置，结束位置 总时间，剩余时间来移动人物在箭头上的位置
+                            // 绘制箭头并根据进度移动人物位置
                             IGameCell targetCell = movingTask.getTargetCell();
                             IGameCell startCell = movingTask.getStartCell();
 
                             int allTime = movingTask.getAllTime();
                             int remindTime = movingTask.getRemindTime();
 
+                            // 计算进度（0.0 - 1.0）
+                            double progress = 1.0 - (double) remindTime / allTime;
+                            progress = Math.max(0.0, Math.min(1.0, progress));
 
+                            // 绘制移动路径箭头
+                            renderMovementArrow(startCell, targetCell, offsetX, offsetY);
+
+                            // 计算角色在路径上的当前位置
+                            double[] currentPos = calculateMovementPosition(startCell, targetCell, progress);
+                            
+                            // 渲染移动中的角色
+                            renderMovingCharacter(character, currentPos[0], currentPos[1], offsetX, offsetY, progress);
+                            
+                            return; // 移动中的角色不渲染静态位置
                         }
                     }
 
@@ -471,5 +484,107 @@ public class MapRenderer {
         
         // 恢复字体
         gc.setFont(javafx.scene.text.Font.font("Arial", javafx.scene.text.FontWeight.BOLD, 12));
+    }
+    
+    /**
+     * 绘制移动任务的箭头路径
+     * @param startCell 起始位置
+     * @param targetCell 目标位置
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     */
+    private void renderMovementArrow(IGameCell startCell, IGameCell targetCell, int offsetX, int offsetY) {
+        // 计算起始和目标位置的像素坐标（格子中心点）
+        double startX = startCell.getX() * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double startY = startCell.getY() * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        double targetX = targetCell.getX() * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double targetY = targetCell.getY() * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        
+        // 设置箭头样式
+        gc.setStroke(Color.BLUE.deriveColor(0, 1, 1, 0.7));
+        gc.setLineWidth(2);
+        
+        // 绘制主箭头线
+        gc.strokeLine(startX, startY, targetX, targetY);
+        
+        // 绘制箭头头部
+        double angle = Math.atan2(targetY - startY, targetX - startX);
+        double arrowLength = 15;
+        double arrowAngle = Math.PI / 6; // 30度
+        
+        double arrowX1 = targetX - arrowLength * Math.cos(angle - arrowAngle);
+        double arrowY1 = targetY - arrowLength * Math.sin(angle - arrowAngle);
+        double arrowX2 = targetX - arrowLength * Math.cos(angle + arrowAngle);
+        double arrowY2 = targetY - arrowLength * Math.sin(angle + arrowAngle);
+        
+        gc.strokeLine(targetX, targetY, arrowX1, arrowY1);
+        gc.strokeLine(targetX, targetY, arrowX2, arrowY2);
+        
+        // 绘制起始点标记（绿色圆点）
+        gc.setFill(Color.GREEN.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(startX - 4, startY - 4, 8, 8);
+        
+        // 绘制目标点标记（红色圆点）
+        gc.setFill(Color.RED.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(targetX - 4, targetY - 4, 8, 8);
+    }
+    
+    /**
+     * 根据进度计算角色在移动路径上的当前位置
+     * @param startCell 起始位置
+     * @param targetCell 目标位置
+     * @param progress 进度（0.0 - 1.0）
+     * @return 包含[x, y]的数组，表示当前位置的格子坐标
+     */
+    private double[] calculateMovementPosition(IGameCell startCell, IGameCell targetCell, double progress) {
+        double startX = startCell.getX();
+        double startY = startCell.getY();
+        double targetX = targetCell.getX();
+        double targetY = targetCell.getY();
+        
+        // 线性插值计算当前位置
+        double currentX = startX + (targetX - startX) * progress;
+        double currentY = startY + (targetY - startY) * progress;
+        
+        return new double[]{currentX, currentY};
+    }
+    
+    /**
+     * 渲染正在移动中的角色
+     * @param character 角色对象
+     * @param cellX 角色当前所在的格子X坐标（可以是小数）
+     * @param cellY 角色当前所在的格子Y坐标（可以是小数）
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     * @param progress 移动进度（0.0 - 1.0）
+     */
+    private void renderMovingCharacter(com.zuo.town.core.character.ICharacter character, 
+                                     double cellX, double cellY, 
+                                     int offsetX, int offsetY, 
+                                     double progress) {
+        // 计算渲染位置（像素坐标）
+        double renderX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0 - 12; // 居中，稍微大一点
+        double renderY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0 - 12;
+        
+        // 绘制移动中的角色图标（橙色，比静态角色大一点）
+        gc.setFill(Color.ORANGE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(renderX, renderY, 24, 24);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKORANGE);
+        gc.setLineWidth(3);
+        gc.strokeOval(renderX, renderY, 24, 24);
+        
+        // 显示进度百分比
+        gc.setFill(Color.BLACK);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText(String.format("%.0f%%", progress * 100), renderX - 5, renderY + 35);
+        
+        // 显示角色名称
+        if (character.getName() != null && !character.getName().isEmpty()) {
+            gc.setFill(Color.DARKBLUE);
+            gc.setFont(javafx.scene.text.Font.font(8));
+            gc.fillText(character.getName(), renderX - 8, renderY + 50);
+        }
     }
 }
