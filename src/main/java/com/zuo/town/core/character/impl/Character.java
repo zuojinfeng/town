@@ -48,6 +48,7 @@ public class Character implements ICharacter {
     private volatile ITask currentTask; // 当前任务
     private ChatClient chatClient; // AI客户端
     private volatile Boolean isCalling = false;
+    private List<String> logs;
     
     public Character(String name, GameTime birthdate, BigDecimal balance) {
         id = atomicInteger.getAndAdd(1);
@@ -58,7 +59,7 @@ public class Character implements ICharacter {
         this.fullness = new BigDecimal("100.0");
         this.resources = new HashMap<>();
         this.taskQueue = new LinkedList<>();
-
+        this.logs = new ArrayList<>();
         // 初始化所有资源类型为0
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
             resources.put(resourceEnum, 0);
@@ -142,8 +143,13 @@ public class Character implements ICharacter {
 
                 GameTime endTime = currentTask.getEndTime();
 
-                if (GameManager.getInstance().getGameTime().after(endTime)) {
+                if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
                     String result = currentTask.call();
+                    if (currentTask.hasNextTask()) {
+                        currentTask = currentTask.getNextTask();
+                    }else {
+                        currentTask = null;
+                    }
                 }
 
 
@@ -301,6 +307,7 @@ public class Character implements ICharacter {
     @Override
     public void appendTask(ITask iTask) {
         synchronized (this) {
+
             if (this.getCurrentTask() == null) {
                 this.currentTask = iTask;
             }else {
@@ -312,5 +319,11 @@ public class Character implements ICharacter {
                 task.setNextTask(iTask);
             }
         }
+    }
+
+    @Override
+    public void addLog(String log) {
+        System.out.println(name + log);
+        logs.add(log);
     }
 }

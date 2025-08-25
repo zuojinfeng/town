@@ -70,4 +70,6 @@ public interface ICharacter extends GameObject {
 
     void appendTask(ITask iTask);
 
+    void addLog(String log);
+
 }

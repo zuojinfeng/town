@@ -21,13 +21,18 @@ public  class  Task <T> implements ITask {
     private Function<T, String> call;
     private T t;
     
-    public <T> Task(int allTime, GameTime startTime, T t, Function<T, String> call) {
+    public Task(int allTime, GameTime startTime, T t, Function<T, String> call) {
         this.allTime = allTime;
         this.startTime = startTime;
         this.isCompleted = false;
-        
-        // 计算结束时间
-        this.endTime = startTime.getVirtualGameTime(allTime * 60); // 转换为秒
+
+        GameTime copy = startTime.copy();
+        copy.addActualSecond(allTime);
+        endTime = copy;
+
+        this.call = call;
+        this.t = t;
+
     }
 
     @Override
@@ -84,15 +89,7 @@ public  class  Task <T> implements ITask {
         
         // 转换为分钟
         int elapsedMinutes = elapsedSeconds / 60;
-        
-        // 更新剩余时间
-        remindTime = Math.max(0, allTime - elapsedMinutes);
-        
-        // 检查是否完成
-        if (remindTime <= 0) {
-            isCompleted = true;
-            remindTime = 0;
-        }
+
     }
     
     /**
@@ -100,7 +97,6 @@ public  class  Task <T> implements ITask {
      */
     public void complete() {
         this.isCompleted = true;
-        this.remindTime = 0;
         call.apply(t);
     }
     

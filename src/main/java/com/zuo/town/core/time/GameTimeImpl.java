@@ -89,8 +89,11 @@ public class GameTimeImpl implements GameTime {
 
 
     @Override
-    public boolean after(GameTime endTime) {
-
-        return false;
+    public int getAllSecond() {
+        return this.totalSeconds;
+    }
+    @Override
+    public boolean isAfter(GameTime endTime) {
+        return this.totalSeconds >= endTime.getAllSecond();
     }
 }

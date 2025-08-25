@@ -49,4 +49,5 @@ public interface   ITask<T> {
 
 
     String call();
+
 }

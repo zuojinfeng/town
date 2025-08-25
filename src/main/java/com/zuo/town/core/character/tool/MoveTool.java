@@ -64,8 +64,8 @@ public class MoveTool {
         double distance = baseDistance * 144;
 
         double v = 144;
-
-
+        int i = (int) (distance / v);
+        character.addLog(String.format("我计算了从我的位置(%s,%s)到(%s,%s)需要的时间%s", currX, currY, x, y, i));
         return new MoveCalResp(moveAble, distance, (int)(distance / v));
     }
 
@@ -90,22 +90,23 @@ public class MoveTool {
 
         ICharacter iCharacter = CharacterThreadLocal.get();
 
-        int x = iCharacter.getCell().getX();
-        int y = iCharacter.getCell().getX();
+        int currX = iCharacter.getCell().getX();
+        int currY = iCharacter.getCell().getX();
 
 
-        Task task = new Task((int) moveCalResp.needTime, gameTime, iCharacter, new Function<ICharacter, String>() {
+        Task task = new Task((int) moveCalResp.needTime, gameTime, "char", new Function<String, String>() {
 
             @Override
-            public String apply(ICharacter character) {
+            public String apply(String string) {
                 GameMap gameMap = GameManager.getInstance().getGameMap();
                 iCharacter.moveTo(moveReq.x, moveReq.y);
+                iCharacter.addLog(String.format("已经移动到 (%s,%s)",  moveReq.x, moveReq.y));
                 return String.format(" %s已经移动到 (%s,%s)", iCharacter.getName(), moveReq.x, moveReq.y);
             }
         });
 
         iCharacter.appendTask(task);
-
+        iCharacter.addLog(String.format("我决定从(%s,%s)前往(%s,%s) 需要的时间%s", currX, currY, moveReq.x, moveReq.y, moveCalResp.needTime));
 
     }
 

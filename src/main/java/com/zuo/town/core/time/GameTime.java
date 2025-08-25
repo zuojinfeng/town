@@ -7,10 +7,11 @@ package com.zuo.town.core.time;
  */
 public interface GameTime {
 
+    int getAllSecond();
+
     /**
      */
     int getYear();
-
     /**
      */
     int getDay();
@@ -48,5 +49,5 @@ public interface GameTime {
 
     GameTime copy();
 
-    boolean after(GameTime endTime);
+    boolean isAfter(GameTime endTime);
 }

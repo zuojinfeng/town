@@ -30,6 +30,7 @@ public class UserInfoTool {
         characterInfoDTO.setBalance(iCharacter.getBalance());
         characterInfoDTO.setFullness(iCharacter.getFullness());
         characterInfoDTO.setHealth(iCharacter.getFullness());
+        iCharacter.addLog(String.format("我查看了一下我的信息， 现在我 {%s}", iCharacter.toString()));
         return characterInfoDTO;
     }
 
