@@ -20,6 +20,7 @@ import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.function.Function;
 
 /**
  * 角色实现类
@@ -136,11 +137,16 @@ public class Character implements ICharacter {
         // 更新当前任务
         if (currentTask != null) {
             if (currentTask instanceof Task) {
-                ((Task) currentTask).updateProgress(gameTime);
-                if (((Task) currentTask).isCompleted()) {
-                    ((Task) currentTask).complete();
-                    currentTask = taskQueue.poll(); // 获取下一个任务
+                int remindTime = currentTask.getRemindTime();
+                Integer taskingType = currentTask.getTaskingType();
+
+                GameTime endTime = currentTask.getEndTime();
+
+                if (GameManager.getInstance().getGameTime().after(endTime)) {
+                    String result = currentTask.call();
                 }
+
+
             }
         }else {
             callAI();
@@ -169,10 +175,12 @@ public class Character implements ICharacter {
         Thread.startVirtualThread(() -> {
             CharacterThreadLocal.set(this);
             // 让ai知道是哪个对象调用
-            ChatResponse chatResponse = chatClient.prompt()
+            ChatResponse chatResponse = chatClient.prompt("我在测试移动随便走走吧")
                     .tools(new MoveTool() ,new UserInfoTool(), new MapTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();
+
+
             isCalling = false;
         });
     }

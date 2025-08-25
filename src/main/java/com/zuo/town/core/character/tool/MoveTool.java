@@ -12,6 +12,7 @@ import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.impl.GameMap;
 import com.zuo.town.core.time.GameTime;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -21,8 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 @Component
+@Slf4j
 public class MoveTool {
-
     /**
      * 计算移动到某个位置需要的时间
      *
@@ -55,23 +56,43 @@ public class MoveTool {
         ICharacter character = CharacterThreadLocal.get();
         int currX = character.getCell().getX();
         int currY = character.getCell().getY();
+        log.info("AI任务 从 ({}, {}), 到 ({}, {})", currX, currY, x, y);
 
-        double distance = Math.sqrt(Math.pow(x - currX, 2) + Math.pow(y - currY, 2)) * 10;
 
-        double v = 2;
+        double baseDistance = getDistance(currX, currY, x, y) ;
+
+        double distance = baseDistance * 144;
+
+        double v = 144;
 
 
         return new MoveCalResp(moveAble, distance, (int)(distance / v));
     }
 
+    private double getDistance(int currX, int currY, int x, int y) {
+        return Math.sqrt(Math.pow(x - currX, 2) + Math.pow(y - currY, 2));
+    }
+
+    public static void main(String[] args) {
+        MoveTool moveTool = new MoveTool();
+        double distance = moveTool.getDistance(1, 1, 2, 2);
+        System.out.println("distance = " + distance);
+
+        double distance2 = moveTool.getDistance(1, 1, 1, 2);
+        System.out.println("distance2 = " + distance2);
+    }
+
 
     @Tool(returnDirect = true)
     public void move(MoveReq moveReq) {
-
         GameTime gameTime = GameManager.getInstance().getGameTime().copy();
         MoveCalResp moveCalResp = moveTime(moveReq);
 
         ICharacter iCharacter = CharacterThreadLocal.get();
+
+        int x = iCharacter.getCell().getX();
+        int y = iCharacter.getCell().getX();
+
 
         Task task = new Task((int) moveCalResp.needTime, gameTime, iCharacter, new Function<ICharacter, String>() {
 

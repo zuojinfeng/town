@@ -12,19 +12,17 @@ import java.util.function.Function;
 @Data
 public  class  Task <T> implements ITask {
     
-    private int allTime; // 任务总耗时（分钟）
-    private int remindTime; // 剩余时间（分钟）
+    private int allTime; // 任务总耗时（秒）
     private GameTime startTime; // 开始时间
     private GameTime endTime; // 结束时间
     private ITask nextTask; // 下一个任务
     private boolean isCompleted; // 是否已完成
-    private Integer workType;
+    private Integer taskingType;
     private Function<T, String> call;
-    private T object;
+    private T t;
     
     public <T> Task(int allTime, GameTime startTime, T t, Function<T, String> call) {
         this.allTime = allTime;
-        this.remindTime = allTime;
         this.startTime = startTime;
         this.isCompleted = false;
         
@@ -39,7 +37,7 @@ public  class  Task <T> implements ITask {
 
     @Override
     public int getRemindTime() {
-        return remindTime;
+        return startTime.getSecond();
     }
 
     @Override
@@ -103,7 +101,7 @@ public  class  Task <T> implements ITask {
     public void complete() {
         this.isCompleted = true;
         this.remindTime = 0;
-        call.apply(object);
+        call.apply(t);
     }
     
     /**
@@ -121,5 +119,21 @@ public  class  Task <T> implements ITask {
         return true;
     }
 
+    @Override
+    public Integer getTaskingType() {
+        return taskingType;
+    }
 
+    public Function<T, String> getCall() {
+        return call;
+    }
+
+    public T getT() {
+        return t;
+    }
+
+    @Override
+    public String call() {
+        return call.apply(t);
+    }
 }

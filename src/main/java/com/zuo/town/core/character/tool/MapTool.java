@@ -1,6 +1,7 @@
 package com.zuo.town.core.character.tool;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.character.tool.records.Location;
 import com.zuo.town.core.character.tool.records.ResourceTypeResp;
 import com.zuo.town.core.character.tool.records.TerrainTypeResp;
 import com.zuo.town.core.map.IGameCell;

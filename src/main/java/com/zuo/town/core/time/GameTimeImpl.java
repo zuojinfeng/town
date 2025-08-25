@@ -86,4 +86,11 @@ public class GameTimeImpl implements GameTime {
     public GameTime copy() {
         return new GameTimeImpl(this.totalSeconds);
     }
+
+
+    @Override
+    public boolean after(GameTime endTime) {
+
+        return false;
+    }
 }

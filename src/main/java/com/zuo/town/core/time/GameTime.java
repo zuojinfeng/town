@@ -47,4 +47,6 @@ public interface GameTime {
 
 
     GameTime copy();
+
+    boolean after(GameTime endTime);
 }

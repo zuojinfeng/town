@@ -2,7 +2,9 @@ package com.zuo.town.core.character;
 
 import com.zuo.town.core.time.GameTime;
 
-public interface ITask {
+import java.util.function.Function;
+
+public interface   ITask<T> {
 
     Integer MOVING = 1;
     Integer BUILDING_WORKING = 2;
@@ -38,4 +40,13 @@ public interface ITask {
     boolean hasNextTask();
 
     void setNextTask(ITask iTask);
+
+    Integer getTaskingType();
+
+    public Function<T, String> getCall();
+
+    T getT();
+
+
+    String call();
 }
