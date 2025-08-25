@@ -13,6 +13,8 @@ public class BuildBuildingTask extends AbstractTask {
     private BuildingEnum buildingType;
     private GameCell targetCell;
 
+
+
     public BuildBuildingTask(int allTime, GameTime startTime, Integer characterId, BuildingEnum buildingType, GameCell targetCell) {
         super(allTime, startTime);
         this.characterId = characterId;

@@ -83,7 +83,7 @@ public class MoveTool {
         ICharacter iCharacter = CharacterThreadLocal.get();
 
         int currX = iCharacter.getCell().getX();
-        int currY = iCharacter.getCell().getX();
+        int currY = iCharacter.getCell().getY(); // 修复了bug：之前错误地获取了X坐标
 
 
         MovingTask movingTask = new MovingTask((int) moveCalResp.needTime, gameTime, iCharacter.getId(), instance.getGameMap().getGameCell(currX, currY), instance.getGameMap().getGameCell(moveReq.x, moveReq.y));

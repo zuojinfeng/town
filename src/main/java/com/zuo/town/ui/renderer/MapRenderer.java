@@ -427,10 +427,10 @@ public class MapRenderer {
         gc.setStroke(Color.DARKBLUE);
         gc.strokeRect(offsetX, 0, gameMap.getWidth() * CELL_SIZE, offsetY);
         
-        // X轴数字标签（从1开始）
+        // X轴数字标签（从0开始）
         gc.setFill(Color.DARKBLUE);
         for (int x = 0; x < gameMap.getWidth(); x++) {
-            String label = String.valueOf(x + 1); // 从1开始
+            String label = String.valueOf(x); // 从0开始
             
             // 在每个格子中央显示数字
             double textWidth = gc.getFont().getSize() * label.length() * 0.6;
@@ -454,10 +454,10 @@ public class MapRenderer {
         gc.setStroke(Color.DARKBLUE);
         gc.strokeRect(0, offsetY, offsetX, gameMap.getHeight() * CELL_SIZE);
         
-        // Y轴数字标签（从1开始）
+        // Y轴数字标签（从0开始）
         gc.setFill(Color.DARKBLUE);
         for (int y = 0; y < gameMap.getHeight(); y++) {
-            String label = String.valueOf(y + 1); // 从1开始
+            String label = String.valueOf(y); // 从0开始
             
             // 在每个格子中央显示数字
             double textWidth = gc.getFont().getSize() * label.length() * 0.6;
