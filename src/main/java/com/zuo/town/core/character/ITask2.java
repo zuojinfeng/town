@@ -36,11 +36,11 @@ public interface ITask2 {
      * 获取下一个任务
      * 如果当前任务没有结束那么失败
      */
-    ITask getNextTask();
+    ITask2 getNextTask();
 
     boolean hasNextTask();
 
-    void setNextTask(ITask iTask);
+    void setNextTask(ITask2 iTask);
 
     Integer getTaskingType();
 

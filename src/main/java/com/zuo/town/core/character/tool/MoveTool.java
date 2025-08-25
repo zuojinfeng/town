@@ -7,6 +7,7 @@ import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.character.dto.CharacterInfoDTO;
 import com.zuo.town.core.character.impl.Character;
+import com.zuo.town.core.character.impl.MovingTask;
 import com.zuo.town.core.character.impl.Task;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.impl.GameMap;
@@ -85,6 +86,8 @@ public class MoveTool {
 
     @Tool(returnDirect = true)
     public void move(MoveReq moveReq) {
+        GameManager instance = GameManager.getInstance();
+
         GameTime gameTime = GameManager.getInstance().getGameTime().copy();
         MoveCalResp moveCalResp = moveTime(moveReq);
 
@@ -94,18 +97,11 @@ public class MoveTool {
         int currY = iCharacter.getCell().getX();
 
 
-        Task task = new Task((int) moveCalResp.needTime, gameTime, "char", new Function<String, String>() {
+        MovingTask movingTask = new MovingTask((int) moveCalResp.needTime, gameTime, iCharacter.getId(), instance.getGameMap().getGameCell(currX, currY), instance.getGameMap().getGameCell(moveReq.x, moveReq.y));
 
-            @Override
-            public String apply(String string) {
-                GameMap gameMap = GameManager.getInstance().getGameMap();
-                iCharacter.moveTo(moveReq.x, moveReq.y);
-                iCharacter.addLog(String.format("已经移动到 (%s,%s)",  moveReq.x, moveReq.y));
-                return String.format(" %s已经移动到 (%s,%s)", iCharacter.getName(), moveReq.x, moveReq.y);
-            }
-        });
 
-        iCharacter.appendTask(task);
+
+        iCharacter.appendTask(movingTask);
         iCharacter.addLog(String.format("我决定从(%s,%s)前往(%s,%s) 需要的时间%s", currX, currY, moveReq.x, moveReq.y, moveCalResp.needTime));
 
     }

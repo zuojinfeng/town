@@ -31,7 +31,7 @@ public interface ICharacter extends GameObject {
     /**
      * 获取当前任务
      */
-    ITask getCurrentTask();
+    ITask2 getCurrentTask();
 
 
     /**
@@ -68,8 +68,9 @@ public interface ICharacter extends GameObject {
     ChatClient updateChatClient();
 
 
-    void appendTask(ITask iTask);
+    void appendTask(ITask2 iTask);
 
     void addLog(String log);
 
+    void addResource(IResource.IResourceEnum resourceType, int expectedAmount);
 }

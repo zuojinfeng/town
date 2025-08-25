@@ -7,7 +7,7 @@ import com.zuo.town.core.character.tool.UserInfoTool;
 import com.zuo.town.core.character.tool.MoveTool;
 import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ICharacter;
-import com.zuo.town.core.character.ITask;
+import com.zuo.town.core.character.ITask2;
 import com.zuo.town.core.time.GameTimeImpl;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;
@@ -44,8 +44,8 @@ public class Character implements ICharacter {
     private BigDecimal fullness; // 饱腹度 0-100
     private IGameCell cell; // 当前位置
     private Map<IResource.IResourceEnum, Integer> resources; // 私有资源
-    private Queue<ITask> taskQueue; // 任务队列
-    private volatile ITask currentTask; // 当前任务
+    private Queue<ITask2> taskQueue; // 任务队列
+    private volatile ITask2 currentTask; // 当前任务
     private ChatClient chatClient; // AI客户端
     private volatile Boolean isCalling = false;
     private List<String> logs;
@@ -81,7 +81,7 @@ public class Character implements ICharacter {
     }
 
     @Override
-    public ITask getCurrentTask() {
+    public ITask2 getCurrentTask() {
         return currentTask;
     }
 
@@ -137,24 +137,17 @@ public class Character implements ICharacter {
     public void update(GameTime gameTime) {
         // 更新当前任务
         if (currentTask != null) {
-            if (currentTask instanceof Task) {
-                int remindTime = currentTask.getRemindTime();
-                Integer taskingType = currentTask.getTaskingType();
+            GameTime endTime = currentTask.getEndTime();
 
-                GameTime endTime = currentTask.getEndTime();
-
-                if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
-                    String result = currentTask.call();
-                    if (currentTask.hasNextTask()) {
-                        currentTask = currentTask.getNextTask();
-                    }else {
-                        currentTask = null;
-                    }
+            if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
+                String result = currentTask.call();
+                if (currentTask.hasNextTask()) {
+                    currentTask = currentTask.getNextTask();
+                } else {
+                    currentTask = null;
                 }
-
-
             }
-        }else {
+        } else {
             callAI();
         }
         
@@ -305,14 +298,13 @@ public class Character implements ICharacter {
     }
 
     @Override
-    public void appendTask(ITask iTask) {
+    public void appendTask(ITask2 iTask) {
         synchronized (this) {
 
             if (this.getCurrentTask() == null) {
                 this.currentTask = iTask;
             }else {
-                ITask task = this.getCurrentTask();
-                task.getNextTask();
+                ITask2 task = this.getCurrentTask();
                 while (task.hasNextTask()) {
                     task = task.getNextTask();
                 }

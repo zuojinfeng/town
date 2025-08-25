@@ -1,6 +1,5 @@
 package com.zuo.town.core.character.impl;
 
-import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.character.ITask2;
 import com.zuo.town.core.time.GameTime;
 
@@ -10,7 +9,7 @@ public abstract class AbstractTask implements ITask2 {
     private int allTime; // 任务总耗时（秒）
     private GameTime startTime; // 开始时间
     private GameTime endTime; // 结束时间
-    private ITask nextTask; // 下一个任务
+    private ITask2 nextTask; // 下一个任务
     private boolean isCompleted; // 是否已完成
 
 
@@ -47,7 +46,7 @@ public abstract class AbstractTask implements ITask2 {
     }
 
     @Override
-    public ITask getNextTask() {
+    public ITask2 getNextTask() {
         if (!isCompleted) {
             return null; // 当前任务未完成，不能获取下一个任务
         }
@@ -57,7 +56,7 @@ public abstract class AbstractTask implements ITask2 {
     /**
      * 设置下一个任务
      */
-    public void setNextTask(ITask nextTask) {
+    public void setNextTask(ITask2 nextTask) {
         this.nextTask = nextTask;
     }
 
@@ -66,6 +65,13 @@ public abstract class AbstractTask implements ITask2 {
      */
     public boolean isCompleted() {
         return isCompleted;
+    }
+
+    /**
+     * 完成任务
+     */
+    public void complete() {
+        this.isCompleted = true;
     }
 
     @Override
