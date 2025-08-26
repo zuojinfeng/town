@@ -377,11 +377,16 @@ public class Character implements ICharacter {
     }
     
     /**
-     * 获取当前游戏时间（这里需要从GameManager获取）
+     * 获取当前游戏时间（从GameManager获取）
      */
     private GameTime getCurrentGameTime() {
-        // TODO: 需要从GameManager获取当前时间
-        return new GameTimeImpl(); // 临时返回新的时间对象
+        // 从GameManager获取当前游戏时间
+        GameManager gameManager = GameManager.getInstance();
+        if (gameManager != null && gameManager.getGameTime() != null) {
+            return gameManager.getGameTime().copy(); // 返回时间的副本防止意外修改
+        }
+        // 如果无法获取，则返回新的时间对象作为备用
+        return new GameTimeImpl();
     }
 
     @Override

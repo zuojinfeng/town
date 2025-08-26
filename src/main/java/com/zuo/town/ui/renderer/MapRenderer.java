@@ -1,6 +1,8 @@
 package com.zuo.town.ui.renderer;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.BuildingEnum;
+import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.character.impl.MovingTask;
 import com.zuo.town.core.map.IGameCell;
@@ -16,6 +18,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 地图渲染器
@@ -170,9 +173,24 @@ public class MapRenderer {
      * 渲染建筑层
      */
     private void renderBuildings() {
-        // TODO: 当有建筑数据时实现
-        // 这里需要从GameManager获取建筑列表
-        GameManager.getInstance();
+        // 从GameManager获取建筑列表
+        ConcurrentHashMap<Integer, IBuilding> buildingMap = GameManager.getInstance().getBuildingMap();
+        
+        // 为坐标轴留出空间的偏移
+        int offsetX = 30; // Y轴宽度
+        int offsetY = 25; // X轴高度
+        
+        for (IBuilding building : buildingMap.values()) {
+            IGameCell gameCell = building.getGameCell();
+            if (gameCell == null) continue;
+            
+            int x = gameCell.getX();
+            int y = gameCell.getY();
+            BuildingEnum buildingType = building.getBuildingType();
+            
+            // 渲染不同类型的建筑
+            renderBuildingIcon(x, y, buildingType, building.getState(), offsetX, offsetY);
+        }
     }
     
     /**
@@ -224,6 +242,10 @@ public class MapRenderer {
                             // 渲染建造中的角色（锤子动画效果）
                             renderBuildingCharacter(character, cellX, cellY, offsetX, offsetY, gameTime);
                             return; // 建造中的角色不渲染默认的圆形图标
+                        }else if (Objects.equals(currentTask.getTaskingType(), ITask.BUILDING_WORKING)) {
+                            // 根据在不同建筑工作显示不同图标，如睡觉zzz，矿场稿子，农田玉米
+                            renderWorkingCharacter(character, cellX, cellY, offsetX, offsetY, gameTime, currentTask);
+                            return; // 工作中的角色不渲染默认的圆形图标
                         }
                     }
 
@@ -694,5 +716,426 @@ public class MapRenderer {
             gc.setFont(javafx.scene.text.Font.font(8));
             gc.fillText(character.getName(), baseX - 15, baseY + 50);
         }
+    }
+    
+    /**
+     * 渲染建筑图标
+     * @param x 建筑X坐标
+     * @param y 建筑Y坐标
+     * @param buildingType 建筑类型
+     * @param buildingState 建筑状态
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     */
+    private void renderBuildingIcon(int x, int y, BuildingEnum buildingType, Integer buildingState, int offsetX, int offsetY) {
+        // 计算建筑位置
+        double buildingX = x * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double buildingY = y * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        
+        // 根据建筑状态设置透明度
+        double opacity = (buildingState != null && buildingState == 1) ? 0.5 : 0.8; // 建造中时半透明
+        
+        switch (buildingType) {
+            case HOUSE:
+                renderHouseIcon(buildingX, buildingY, opacity);
+                break;
+            case FARM:
+                renderFarmIcon(buildingX, buildingY, opacity);
+                break;
+            case MINE:
+                renderMineIcon(buildingX, buildingY, opacity);
+                break;
+            default:
+                renderDefaultBuildingIcon(buildingX, buildingY, opacity);
+                break;
+        }
+        
+        // 如果建筑正在建造中，显示进度指示
+        if (buildingState != null && buildingState == 1) {
+            renderBuildingProgress(buildingX, buildingY);
+        }
+    }
+    
+    /**
+     * 渲染房屋图标
+     */
+    private void renderHouseIcon(double x, double y, double opacity) {
+        // 绘制房屋主体（矩形）
+        gc.setFill(Color.SADDLEBROWN.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 12, y - 8, 24, 16);
+        
+        // 绘制房屋屋顶（三角形）
+        gc.setFill(Color.DARKRED.deriveColor(0, 1, 1, opacity));
+        double[] roofX = {x - 15, x, x + 15};
+        double[] roofY = {y - 8, y - 18, y - 8};
+        gc.fillPolygon(roofX, roofY, 3);
+        
+        // 绘制门（小矩形）
+        gc.setFill(Color.DARKGRAY.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 3, y + 2, 6, 6);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 12, y - 8, 24, 16);
+        gc.strokePolygon(roofX, roofY, 3);
+    }
+    
+    /**
+     * 渲染农场图标
+     */
+    private void renderFarmIcon(double x, double y, double opacity) {
+        // 绘制农田背景
+        gc.setFill(Color.SIENNA.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 15, y - 10, 30, 20);
+        
+        // 绘制农作物（小绿点表示作物）
+        gc.setFill(Color.LIMEGREEN.deriveColor(0, 1, 1, opacity));
+        for (int i = 0; i < 8; i++) {
+            double cropX = x - 12 + (i % 4) * 6;
+            double cropY = y - 6 + (i / 4) * 6;
+            gc.fillOval(cropX, cropY, 3, 3);
+        }
+        
+        // 绘制农具（简单的线条）
+        gc.setStroke(Color.BROWN.deriveColor(0, 1, 1, opacity));
+        gc.setLineWidth(2);
+        gc.strokeLine(x + 8, y - 8, x + 12, y + 8);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 15, y - 10, 30, 20);
+    }
+    
+    /**
+     * 渲染矿场图标
+     */
+    private void renderMineIcon(double x, double y, double opacity) {
+        // 绘制矿洞入口（深色矩形）
+        gc.setFill(Color.DARKGRAY.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 12, y - 6, 24, 12);
+        
+        // 绘制矿洞（黑色椭圆）
+        gc.setFill(Color.BLACK.deriveColor(0, 1, 1, opacity));
+        gc.fillOval(x - 8, y - 3, 16, 6);
+        
+        // 绘制矿车轨道
+        gc.setStroke(Color.BROWN.deriveColor(0, 1, 1, opacity));
+        gc.setLineWidth(1);
+        gc.strokeLine(x - 15, y + 8, x + 15, y + 8);
+        gc.strokeLine(x - 15, y + 10, x + 15, y + 10);
+        
+        // 绘制矿石堆（小圆点）
+        gc.setFill(Color.GOLD.deriveColor(0, 1, 1, opacity));
+        gc.fillOval(x - 10, y + 4, 4, 4);
+        gc.fillOval(x + 6, y + 5, 3, 3);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 12, y - 6, 24, 12);
+    }
+    
+    /**
+     * 渲染仓库图标
+     */
+    private void renderWarehouseIcon(double x, double y, double opacity) {
+        // 绘制仓库主体（大矩形）
+        gc.setFill(Color.LIGHTGRAY.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 15, y - 12, 30, 24);
+        
+        // 绘制仓库门
+        gc.setFill(Color.DARKSLATEGRAY.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 8, y + 4, 16, 8);
+        
+        // 绘制货物箱子
+        gc.setFill(Color.SANDYBROWN.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 10, y - 8, 6, 6);
+        gc.fillRect(x + 4, y - 6, 6, 6);
+        gc.fillRect(x - 2, y - 4, 6, 6);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 15, y - 12, 30, 24);
+        gc.strokeRect(x - 10, y - 8, 6, 6);
+        gc.strokeRect(x + 4, y - 6, 6, 6);
+        gc.strokeRect(x - 2, y - 4, 6, 6);
+    }
+    
+    /**
+     * 渲染默认建筑图标
+     */
+    private void renderDefaultBuildingIcon(double x, double y, double opacity) {
+        // 绘制默认建筑（简单矩形）
+        gc.setFill(Color.GRAY.deriveColor(0, 1, 1, opacity));
+        gc.fillRect(x - 10, y - 10, 20, 20);
+        
+        // 绘制问号
+        gc.setFill(Color.WHITE.deriveColor(0, 1, 1, opacity));
+        gc.setFont(javafx.scene.text.Font.font(16));
+        gc.fillText("?", x - 5, y + 5);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 10, y - 10, 20, 20);
+    }
+    
+    /**
+     * 渲染建造进度指示
+     */
+    private void renderBuildingProgress(double x, double y) {
+        // 绘制施工符号（斜线网格）
+        gc.setStroke(Color.ORANGE.deriveColor(0, 1, 1, 0.6));
+        gc.setLineWidth(2);
+        for (int i = -20; i <= 20; i += 5) {
+            gc.strokeLine(x + i - 15, y - 15, x + i + 15, y + 15);
+        }
+        
+        // 绘制"施工中"文字
+        gc.setFill(Color.RED);
+        gc.setFont(javafx.scene.text.Font.font(8));
+        gc.fillText("施工中", x - 12, y + 20);
+    }
+    
+    /**
+     * 渲染工作中的角色
+     * @param character 角色对象
+     * @param cellX 角色所在的格子X坐标
+     * @param cellY 角色所在的格子Y坐标
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     * @param gameTime 游戏时间（用于动画）
+     * @param currentTask 当前任务
+     */
+    private void renderWorkingCharacter(com.zuo.town.core.character.ICharacter character,
+                                      int cellX, int cellY,
+                                      int offsetX, int offsetY,
+                                      GameTime gameTime,
+                                      ITask currentTask) {
+        // 计算基本渲染位置
+        double baseX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double baseY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        
+        // 获取建筑工作任务
+        if (currentTask instanceof com.zuo.town.core.character.impl.BuildingWorkTask) {
+            com.zuo.town.core.character.impl.BuildingWorkTask workTask = 
+                (com.zuo.town.core.character.impl.BuildingWorkTask) currentTask;
+            IBuilding building = workTask.getBuilding();
+            BuildingEnum buildingType = building.getBuildingType();
+
+            // 根据建筑类型渲染不同的工作动画
+            if (BuildingEnum.HOUSE.equals(buildingType)) {
+                renderSleepingCharacter(baseX, baseY, gameTime);
+            } else if (BuildingEnum.MINE.equals(buildingType)) {
+                renderMiningCharacter(baseX, baseY, gameTime);
+            } else if (BuildingEnum.FARM.equals(buildingType)) {
+                renderFarmingCharacter(baseX, baseY, gameTime);
+            } else {
+                renderGenericWorkCharacter(baseX, baseY, gameTime);
+            }
+        } else {
+            // 默认工作状态
+            renderGenericWorkCharacter(baseX, baseY, gameTime);
+        }
+        
+        // 显示角色名称
+        if (character.getName() != null && !character.getName().isEmpty()) {
+            gc.setFill(Color.DARKBLUE);
+            gc.setFont(javafx.scene.text.Font.font(8));
+            gc.fillText(character.getName(), baseX - 15, baseY + 50);
+        }
+    }
+    
+    /**
+     * 渲染睡觉的角色（ZZZ效果）
+     */
+    private void renderSleepingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制躺着的角色（椭圆形）
+        gc.setFill(Color.LIGHTBLUE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 15, y - 5, 30, 10);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKBLUE);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 15, y - 5, 30, 10);
+        
+        // 绘制ZZZ动画效果
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double animationPhase = (timeMillis % 2000) / 2000.0; // 2秒周期
+        
+        gc.setFill(Color.PURPLE.deriveColor(0, 1, 1, 0.7 + 0.3 * Math.sin(animationPhase * Math.PI * 2)));
+        gc.setFont(javafx.scene.text.Font.font(12));
+        gc.fillText("Z", x - 8, y - 15);
+        gc.fillText("Z", x - 3, y - 20);
+        gc.fillText("Z", x + 2, y - 25);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKGREEN);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("休息中...", x - 20, y + 20);
+    }
+    
+    /**
+     * 渲染采矿的角色（稿子动画）
+     */
+    private void renderMiningCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体
+        gc.setFill(Color.ORANGE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 计算稿子动画
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double animationCycle = (timeMillis % 800) / 800.0; // 0.8秒一个周期
+        
+        double pickaxeAngle;
+        if (animationCycle < 0.4) {
+            // 上举阶段
+            pickaxeAngle = -30 + (60 * animationCycle / 0.4);
+        } else {
+            // 下挖阶段
+            pickaxeAngle = 30 - (60 * (animationCycle - 0.4) / 0.4);
+        }
+        
+        double pickaxeAngleRad = Math.toRadians(pickaxeAngle);
+        double pickaxeLength = 20;
+        
+        // 绘制稿子柄
+        double handleEndX = x + pickaxeLength * Math.cos(pickaxeAngleRad);
+        double handleEndY = y + pickaxeLength * Math.sin(pickaxeAngleRad);
+        
+        gc.setStroke(Color.BROWN);
+        gc.setLineWidth(3);
+        gc.strokeLine(x, y, handleEndX, handleEndY);
+        
+        // 绘制稿子头
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(handleEndX - 2, handleEndY - 6, 8, 4);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKORANGE);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.SADDLEBROWN);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("采矿中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染农业生产的角色（玉米图标）
+     */
+    private void renderFarmingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体
+        gc.setFill(Color.LIGHTGREEN.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 绘制农具（锄头）
+        gc.setStroke(Color.BROWN);
+        gc.setLineWidth(3);
+        gc.strokeLine(x - 12, y + 5, x - 5, y - 2);
+        
+        // 绘制锄头头部
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(x - 8, y - 4, 6, 3);
+        
+        // 绘制玉米图标（动画效果）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double bounce = Math.sin((timeMillis % 1000) / 1000.0 * Math.PI * 2) * 2;
+        
+        // 绘制玉米
+        gc.setFill(Color.GOLD);
+        gc.fillOval(x + 8, y - 10 + bounce, 6, 12);
+        
+        // 绘制玉米叶子
+        gc.setFill(Color.GREEN);
+        gc.fillOval(x + 6, y - 12 + bounce, 3, 6);
+        gc.fillOval(x + 11, y - 12 + bounce, 3, 6);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKGREEN);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKGREEN);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("耕作中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染仓储管理的角色
+     */
+    private void renderWarehouseWorkCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体
+        gc.setFill(Color.KHAKI.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 绘制手中的货物箱子
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double lift = Math.sin((timeMillis % 1500) / 1500.0 * Math.PI * 2) * 3;
+        
+        gc.setFill(Color.SANDYBROWN);
+        gc.fillRect(x - 5, y - 15 + lift, 8, 6);
+        
+        // 绘制箱子边框
+        gc.setStroke(Color.SADDLEBROWN);
+        gc.setLineWidth(1);
+        gc.strokeRect(x - 5, y - 15 + lift, 8, 6);
+        
+        // 绘制角色边框
+        gc.setStroke(Color.DARKGOLDENROD);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.SADDLEBROWN);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("整理中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染通用工作角色
+     */
+    private void renderGenericWorkCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体
+        gc.setFill(Color.MEDIUMPURPLE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 绘制工作符号（齿轮动画）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double rotation = (timeMillis % 2000) / 2000.0 * 360;
+        
+        gc.save();
+        gc.translate(x, y - 15);
+        gc.rotate(rotation);
+        
+        // 绘制齿轮
+        gc.setFill(Color.GRAY.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(-4, -4, 8, 8);
+        
+        // 绘制齿轮齿
+        for (int i = 0; i < 8; i++) {
+            double angle = i * 45;
+            double radians = Math.toRadians(angle);
+            double tipX = 6 * Math.cos(radians);
+            double tipY = 6 * Math.sin(radians);
+            gc.fillRect(tipX - 1, tipY - 1, 2, 2);
+        }
+        
+        gc.restore();
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKMAGENTA);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKMAGENTA);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("工作中...", x - 20, y + 25);
     }
 }
