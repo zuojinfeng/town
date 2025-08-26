@@ -483,4 +483,14 @@ public class Character implements ICharacter {
             return false;
         }
     }
+
+    public void addHealth(int h) {
+
+        if (health.doubleValue() + h >= 100) {
+            health = BigDecimal.valueOf(100);
+        }else {
+            health = health.add(BigDecimal.valueOf(h));
+        }
+
+    }
 }

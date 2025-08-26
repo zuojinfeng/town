@@ -42,5 +42,8 @@ public interface IBuilding extends GameObject {
     void update(GameTime gameTime);
 
 
+    void work();
+
+
 
 }

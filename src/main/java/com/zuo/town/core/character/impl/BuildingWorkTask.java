@@ -1,9 +1,15 @@
 package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.BuildingEnum;
+import com.zuo.town.core.building.IBuilding;
+import com.zuo.town.core.building.IBuildingModel;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
+import com.zuo.town.core.resource.IResource;
 import com.zuo.town.core.time.GameTime;
+
+import java.math.BigDecimal;
 
 public class BuildingWorkTask extends AbstractTask {
 
@@ -25,9 +31,23 @@ public class BuildingWorkTask extends AbstractTask {
 
     @Override
     public String call() {
-        ICharacter character = GameManager.getInstance().getCharacterMap().get(characterId);
+        GameManager instance = GameManager.getInstance();
+        ICharacter character = instance.getCharacterMap().get(characterId);
         // TODO: 实现建筑工作的具体逻辑
         // 这里需要根据建筑类型和工作类型执行相应的操作
+
+        IBuilding iBuilding = instance.getBuildingMap().get(buildingId);
+
+        BuildingEnum buildingType = iBuilding.getBuildingType();
+
+        if (buildingType.equals(BuildingEnum.FARM)) {
+            character.addResource(IResource.IResourceEnum.FOOD, 1);
+        }else if (buildingType.equals(BuildingEnum.HOUSE)) {
+            character.addHealth(5);
+        }else if (buildingType.equals(BuildingEnum.MINE)) {
+            character.addResource(IResource.IResourceEnum.STONE, 3);
+        }
+
         character.addLog(String.format("在建筑 %d 中完成了 %s 工作", buildingId, workType));
         return String.format("%s 在建筑 %d 中完成了 %s 工作", character.getName(), buildingId, workType);
     }

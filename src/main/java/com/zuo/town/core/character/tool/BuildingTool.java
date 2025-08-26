@@ -199,42 +199,202 @@ public class BuildingTool {
     }
 
 
-    public record BuildingInfo() {
-
+    public record BuildingInfo(
+            @ToolParam(description = "建筑ID") Integer buildingId,
+            @ToolParam(description = "建筑名称") String buildingName,
+            @ToolParam(description = "建筑类型编码") Integer buildingTypeCode,
+            @ToolParam(description = "建筑状态") String buildingState,
+            @ToolParam(description = "建筑位置X") Integer posX,
+            @ToolParam(description = "建筑位置Y") Integer posY,
+            @ToolParam(description = "建造开始时间") String startBuildTime,
+            @ToolParam(description = "建造结束时间") String endBuildTime
+    ) {
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("【").append(buildingName).append("】");
+            sb.append("(ID:").append(buildingId).append(")\n");
+            sb.append("位置: (").append(posX).append(",").append(posY).append(")\n");
+            sb.append("状态: ").append(buildingState).append("\n");
+            if (startBuildTime != null) {
+                sb.append("建造时间: ").append(startBuildTime);
+                if (endBuildTime != null) {
+                    sb.append(" - ").append(endBuildTime);
+                }
+            }
+            return sb.toString();
+        }
     }
 
 
-    // TODO 获取当前角色的建筑信息
-    @Tool
+    // 获取当前角色的建筑信息
+    @Tool(description = "获取我拥有的所有建筑信息")
     public List<BuildingInfo> myBuildingInfo() {
+        List<BuildingInfo> myBuildings = new ArrayList<>();
+        
         ConcurrentHashMap<Integer, IBuilding> buildingMap = GameManager.getInstance().getBuildingMap();
-
         ICharacter iCharacter = CharacterThreadLocal.get();
-
-        Integer id = iCharacter.getId();
-
-        for (IBuilding value : buildingMap.values()) {
-            if (value.getMaster().getId() == id) {
-                //
+        
+        if (iCharacter == null) {
+            System.err.println("无法获取当前角色");
+            return myBuildings;
+        }
+        
+        Integer characterId = iCharacter.getId();
+        
+        // 遍历所有建筑，找到属于当前角色的建筑
+        for (IBuilding building : buildingMap.values()) {
+            if (building.getMaster() != null && building.getMaster().getId().equals(characterId)) {
+                // 获取建筑状态描述
+                String stateDescription = getBuildingStateDescription(building.getState());
+                
+                // 获取建筑名称
+                String buildingName = building.getBuildingType() != null ? 
+                    building.getBuildingType().getName() : "未知建筑";
+                
+                // 获取时间信息
+                String startTimeStr = building.getStartBuildTime() != null ? 
+                    building.getStartBuildTime().getGameFormatTime() : null;
+                String endTimeStr = building.getEndBuildTime() != null ? 
+                    building.getEndBuildTime().getGameFormatTime() : null;
+                
+                BuildingInfo buildingInfo = new BuildingInfo(
+                    building.getId(),
+                    buildingName,
+                    building.getBuildingType() != null ? building.getBuildingType().getCode() : -1,
+                    stateDescription,
+                    building.getGameCell() != null ? building.getGameCell().getX() : -1,
+                    building.getGameCell() != null ? building.getGameCell().getY() : -1,
+                    startTimeStr,
+                    endTimeStr
+                );
+                
+                myBuildings.add(buildingInfo);
             }
         }
-
+        
+        // 记录日志
+        if (myBuildings.isEmpty()) {
+            iCharacter.addLog("我查看了我的建筑列表，没有找到任何属于我的建筑");
+        } else {
+            StringBuilder logBuilder = new StringBuilder();
+            logBuilder.append("我查看了我的建筑列表，共有").append(myBuildings.size()).append("个建筑:\n");
+            
+            for (BuildingInfo building : myBuildings) {
+                logBuilder.append("- ").append(building.toString().replace("\n", " | ")).append("\n");
+            }
+            
+            iCharacter.addLog(logBuilder.toString().trim());
+        }
+        
+        return myBuildings;
+    }
+    
+    /**
+     * 获取建筑状态描述
+     */
+    private String getBuildingStateDescription(Integer state) {
+        if (state == null) return "未知状态";
+        
+        switch (state) {
+            case 1: return "建造中";
+            case 2: return "开放中";
+            case 3: return "使用中";
+            default: return "未知状态(" + state + ")";
+        }
     }
 
-    // TODO 使用当前位置的建筑
-    @Tool(returnDirect = true)
-    public void useBuilding(int buildingId, int buildingType) {
-        GameManager instance = GameManager.getInstance();
-        IBuilding iBuilding = GameManager.getInstance().getBuildingMap().get(buildingId);
-
+    // 使用当前位置的建筑
+    @Tool(description = "使用指定的建筑进行工作", returnDirect = true)
+    public void useBuilding(int buildingId) {
+        GameManager gameManager = GameManager.getInstance();
+        IBuilding building = gameManager.getBuildingMap().get(buildingId);
         ICharacter iCharacter = CharacterThreadLocal.get();
+        
+        if (iCharacter == null) {
+            System.err.println("无法获取当前角色");
+            return;
+        }
+        
+        if (building == null) {
+            iCharacter.addLog(String.format("使用建筑失败：找不到ID为%d的建筑", buildingId));
+            return;
+        }
+        
+        // 检查角色是否在建筑位置
+        int characterX = iCharacter.getCell().getX();
+        int characterY = iCharacter.getCell().getY();
+        int buildingX = building.getGameCell().getX();
+        int buildingY = building.getGameCell().getY();
+        
+        if (characterX != buildingX || characterY != buildingY) {
+            iCharacter.addLog(String.format("使用建筑失败：你在(%d,%d)，但建筑在(%d,%d)，位置不匹配", 
+                characterX, characterY, buildingX, buildingY));
+            return;
+        }
+        
+        // 检查建筑状态
+        if (building.getState() == 1) { // 建造中
+            iCharacter.addLog(String.format("使用建筑失败：建筑%s仍在建造中，无法使用", 
+                building.getBuildingType().getName()));
+            return;
+        }
+        
+        // 根据建筑类型确定工作类型
+        String workType = determineWorkType(building.getBuildingType());
+        int workTime = determineWorkTime(building.getBuildingType());
+        
+        // 创建建筑工作任务
+        BuildingWorkTask workTask = new BuildingWorkTask(
+            workTime, // 工作时间（分钟）
+            gameManager.getGameTime().copy(), // 开始时间
+            iCharacter.getId(), // 角色ID
+            building.getId(), // 建筑ID
+            workType // 工作类型
+        );
+        
+        // 添加任务到角色的任务队列
+        iCharacter.appendTask(workTask);
+        
+        // 更新建筑状态为使用中
+        building.work();
+        
+        // 记录日志
+        iCharacter.addLog(String.format("开始在建筑%s中进行%s工作，预计耗时%d分钟", 
+            building.getBuildingType().getName(), workType, workTime));
+    }
+    
+    /**
+     * 根据建筑类型确定工作类型
+     */
+    private String determineWorkType(BuildingEnum buildingType) {
+        switch (buildingType) {
+            case HOUSE:
+                return "休息";
+            case FARM:
+                return "农业生产";
+            case MINE:
+                return "采矿";
 
-        iCharacter.getCell().getX();
-        iCharacter.getCell().getY();
-
-        // 判断当前位置的建筑 是否匹配如果匹配创建一个对应的Task
-        new BuildingWorkTask();
-
+            default:
+                return "通用工作";
+        }
+    }
+    
+    /**
+     * 根据建筑类型确定工作时间（分钟）
+     */
+    private int determineWorkTime(BuildingEnum buildingType) {
+        switch (buildingType) {
+            case HOUSE:
+                return 10; // 休息10分钟
+            case FARM:
+                return 30; // 农业生产顢30分钟
+            case MINE:
+                return 25; // 采矿25分钟
+            default:
+                return 15; // 默认15分钟
+        }
     }
 
 }

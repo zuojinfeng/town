@@ -10,7 +10,8 @@ public interface IResource {
     enum IResourceEnum {
         WOOD(1, "木头"),
         WATER(2, "水"),
-        STONE(3, "石头");
+        STONE(3, "石头"),
+        FOOD(4, "食物");
         private final Integer code;
         private final String name;
 

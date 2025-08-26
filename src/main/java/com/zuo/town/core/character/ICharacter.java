@@ -98,4 +98,6 @@ public interface ICharacter extends GameObject {
     void clearLogs();
 
     Boolean coastResource(Map<IResource.IResourceEnum, Integer> createCoast);
+
+    void addHealth(int health);
 }

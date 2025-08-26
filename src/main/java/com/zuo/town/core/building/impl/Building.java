@@ -263,4 +263,8 @@ public class Building implements IBuilding {
         }
     }
 
+    @Override
+    public void work() {
+        this.state = 3;
+    }
 }
