@@ -187,7 +187,7 @@ public class Character implements ICharacter {
             addLog("我想吃 了10个食物恢复饱食度 10");
         }else {
             resources.put(IResource.IResourceEnum.FOOD, 0);
-            addLog(String.format("我先吃10个失误但是不够吃了 %d个，恢复饱食度 %d", remind, remind));
+            addLog(String.format("我先吃10个失误但是不够吃了 %d个，恢复饱食度 %d， 我要快想办法收集食物！", remind, remind));
         }
     }
 
