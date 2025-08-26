@@ -1,6 +1,7 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.BuildingEnum;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.building.IBuildingModel;
 import com.zuo.town.core.character.ICharacter;
@@ -51,17 +52,17 @@ public class HouseModel implements IBuildingModel {
     
     @Override
     public IBuilding createInstance(ICharacter character) {
-        return new Building("house", character.getCell(), character) {
-            @Override
-            public Integer getId() {
-                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
-            }
-        };
+        return new Building(BuildingEnum.HOUSE, character.getCell(), character);
     }
     
     @Override
     public TerrainEnum getTerrain() {
         // 房屋主要适合草地地形，但也可以在森林建造
         return TerrainEnum.GRASSLAND;
+    }
+
+    @Override
+    public String getDesc() {
+        return "人物可休息，持续恢复生命值";
     }
 }

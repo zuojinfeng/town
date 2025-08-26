@@ -3,7 +3,6 @@ package com.zuo.town.core.building;
 import com.zuo.town.core.building.impl.FarmModel;
 import com.zuo.town.core.building.impl.HouseModel;
 import com.zuo.town.core.building.impl.MineModel;
-import com.zuo.town.core.building.impl.WarehouseModel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -11,14 +10,14 @@ import lombok.Getter;
 @Getter
 public enum BuildingEnum {
     
-    HOUSE(1, "房屋", "house"),
-    FARM(2, "农场", "farm"),
-    MINE(3, "矿场", "mine");
-//    WAREHOUSE(4, "仓库", "warehouse");
+    HOUSE(1, "房屋", "house", "人物可休息，持续恢复生命值"),
+    FARM(2, "农场", "farm", "人物可工作，持续获取食物"),
+    MINE(3, "矿场", "mine", "人物工作，持续快速获取石头");
 
     private final Integer code;
     private final String name;
     private final String type;
+    private final String desc;
 
     public static IBuildingModel getModelByBuildingEnum(BuildingEnum buildingEnum) {
         switch (buildingEnum) {
@@ -43,6 +42,7 @@ public enum BuildingEnum {
                 return new FarmModel();
             case MINE:
                 return new MineModel();
+
             default:
                 throw new IllegalArgumentException("不支持的建筑类型: " + buildingEnum);
         }

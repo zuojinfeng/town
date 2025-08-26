@@ -29,9 +29,36 @@ public class BuildingTool {
 
     public record BuildTypeResp(
             @ToolParam(description = "建筑编码") int code,
+
+            @ToolParam(description = "建筑名字") String name,
             @ToolParam(description = "建筑花费")Map<ResourceTypeResp, Integer> coast,
             @ToolParam(description = "建筑效果")String effectDescription,
             @ToolParam(description = "地形限制") TerrainTypeResp terrainTypeResp) {
+
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("【").append(name).append("】");
+            sb.append("(编码:").append(code).append(")\n");
+            sb.append("建造花费: ");
+            if (coast != null && !coast.isEmpty()) {
+                List<String> costItems = new ArrayList<>();
+                for (Map.Entry<ResourceTypeResp, Integer> entry : coast.entrySet()) {
+                    costItems.add(entry.getKey().name() + "×" + entry.getValue());
+                }
+                sb.append(String.join(", ", costItems));
+            } else {
+                sb.append("无花费");
+            }
+            
+            sb.append("\n效果: ").append(effectDescription != null ? effectDescription : "无特殊效果");
+            
+            if (terrainTypeResp != null) {
+                sb.append("\n地形要求: ").append(terrainTypeResp.name());
+            }
+            
+            return sb.toString();
+        }
     }
 
     public record BuildReq(
@@ -70,15 +97,28 @@ public class BuildingTool {
             TerrainTypeResp terrainTypeResp = new TerrainTypeResp(terrain.getCode(), terrain.getName());
             
             BuildTypeResp buildTypeResp = new BuildTypeResp(
-                code,
+                value.getCode(),
+                    value.getName(),
                 coastMap,
-                effectDescription,
+                    value.getDesc(),
                 terrainTypeResp
             );
             
             buildingList.add(buildTypeResp);
         }
-        
+
+        // 完善日志记录，显示建筑列表详情
+        ICharacter iCharacter = CharacterThreadLocal.get();
+        if (iCharacter != null) {
+            StringBuilder logBuilder = new StringBuilder();
+            logBuilder.append("我查看了建造列表，共有").append(buildingList.size()).append("种建筑可以建造:\n");
+            
+            for (BuildTypeResp building : buildingList) {
+                logBuilder.append("- ").append(building.toString().replace("\n", " | ")).append("\n");
+            }
+            
+            iCharacter.addLog(logBuilder.toString().trim());
+        }
         return buildingList;
     }
 
@@ -92,7 +132,7 @@ public class BuildingTool {
         }
 
         GameManager gameManager = GameManager.getInstance();
-        ConcurrentHashMap<String, IBuilding> buildingMap = gameManager.getBuildingMap();
+        ConcurrentHashMap<Integer, IBuilding> buildingMap = gameManager.getBuildingMap();
         Collection<IBuilding> values = buildingMap.values();
         
         try {
@@ -136,19 +176,20 @@ public class BuildingTool {
 
                 // 创建建筑实例
                 IBuilding iBuilding = modelByBuildingEnum.createInstance(iCharacter);
-                gameManager.getBuildingMap().put(iBuilding.getId().toString(), iBuilding);
+                gameManager.getBuildingMap().put(iBuilding.getId(), iBuilding);
                 
                 // 创建建造任务
                 BuildBuildingTask buildingTask = new BuildBuildingTask(
                     20, // 20分钟建造时间
-                    gameManager.getGameTime().copy(), 
+                    gameManager.getGameTime().copy(),
+                        iBuilding.getId(),
                     iCharacter.getId(),
                     buildingEnum,
                     (com.zuo.town.core.map.impl.GameCell) iCharacter.getCell()
                 );
                 
                 iCharacter.appendTask(buildingTask);
-                iCharacter.addLog(String.format("成功开始建造 %s，预计需薘20分钟", buildingName));
+                iCharacter.addLog(String.format("成功开始建造 %s 预计结束时间是%s", buildingName, buildingTask.getEndTime().getGameFormatTime()));
             }
         } catch (Exception e) {
             iCharacter.addLog("建造失败：" + e.getMessage());

@@ -1,6 +1,7 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.BuildingEnum;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.building.IBuildingModel;
 import com.zuo.town.core.character.ICharacter;
@@ -50,17 +51,17 @@ public class FarmModel implements IBuildingModel {
     
     @Override
     public IBuilding createInstance(ICharacter character) {
-        return new Building("farm", character.getCell(), character) {
-            @Override
-            public Integer getId() {
-                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
-            }
-        };
+        return new Building(BuildingEnum.FARM, character.getCell(), character);
     }
     
     @Override
     public TerrainEnum getTerrain() {
         // 农场只能在草地地形上建造
         return TerrainEnum.GRASSLAND;
+    }
+
+    @Override
+    public String getDesc() {
+        return "人物可工作，持续获取食物";
     }
 }

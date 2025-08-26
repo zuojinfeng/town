@@ -3,10 +3,7 @@ package com.zuo.town.core.character.impl;
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.character.CharacterThreadLocal;
 import com.zuo.town.core.character.ILog;
-import com.zuo.town.core.character.tool.MapTool;
-import com.zuo.town.core.character.tool.ResourceTool;
-import com.zuo.town.core.character.tool.UserInfoTool;
-import com.zuo.town.core.character.tool.MoveTool;
+import com.zuo.town.core.character.tool.*;
 import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
@@ -65,7 +62,7 @@ public class Character implements ICharacter {
         this.characterLogs = new ArrayList<>(); // 初始化新的日志列表
         // 初始化所有资源类型为0
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
-            resources.put(resourceEnum, 0);
+            resources.put(resourceEnum, 100);
         }
 
         updateChatClient();
@@ -141,7 +138,7 @@ public class Character implements ICharacter {
     public void update(GameTime gameTime) {
         // 更新当前任务
         if (currentTask != null) {
-            if (currentTask.getTaskingType().equals(ITask.MOVING)) {
+            if (currentTask.getTaskingType().equals(ITask.MOVING) || currentTask.getTaskingType().equals(ITask.BUILD_BUILDING)) {
                 GameTime endTime = currentTask.getEndTime();
                 if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
                     String result = currentTask.call();
@@ -188,12 +185,13 @@ public class Character implements ICharacter {
             String logs = String.join("\n", getLogs());
             String string = new UserInfoTool().getUserInfo().toString();
 
-            logs += "\n" +string + "\n下一步准备干什么呢?";  // 直接使用日志，不再重复获取信息
+//            logs += "\n" +string + "\n下一步准备干什么呢? 先看下资源情况建造一个房屋吧";  // 直接使用日志，不再重复获取信息
+            logs += "\n" +string + "\n先建造一个房屋吧";  // 直接使用日志，不再重复获取信息
 
             // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient
                     .prompt(logs)
-                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool(), new ResourceTool(), new com.zuo.town.core.character.tool.LogTool())
+                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool(),new BuildingTool(), new ResourceTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();
 
@@ -202,69 +200,7 @@ public class Character implements ICharacter {
         });
     }
 
-    /**
-     * 获取个人信息，提供角色的核心信息给AI
-     */
-    private String getInfo() {
-        StringBuilder info = new StringBuilder();
-        
-        // 基本信息
-        info.append("=== 角色信息 ===").append("\n");
-        info.append("角色名称: ").append(name).append("\n");
-        info.append("角色ID: ").append(id).append("\n");
-        
-        // 状态信息
-        info.append("\n=== 状态信息 ===").append("\n");
-        info.append("健康值: ").append(health().toString()).append("/100.0").append("\n");
-        info.append("饱腹度: ").append(getFullness().toString()).append("/100.0").append("\n");
-        info.append("金钱: ").append(getBalance().toString()).append("\n");
-        
-        // 当前任务状态
-        info.append("\n=== 任务状态 ===").append("\n");
-        if (currentTask != null) {
-            info.append("当前任务: ").append(getTaskTypeName(currentTask.getTaskingType())).append("\n");
-            if (currentTask.getTaskingType().equals(ITask.MOVING)) {
-                info.append("任务状态: 移动中").append("\n");
-            } else {
-                info.append("任务状态: 执行中").append("\n");
-            }
-        } else {
-            info.append("当前任务: 无").append("\n");
-            info.append("状态: 空闲，可以接受新任务").append("\n");
-        }
-        
-        // 位置信息
-        info.append("\n=== 位置信息 ===").append("\n");
-        if (cell != null) {
-            info.append("当前位置: (").append(cell.getX()).append(", ").append(cell.getY()).append(")").append("\n");
-            info.append("地形类型: ").append(cell.getTerrain().getName()).append("\n");
-            
-            // 当前位置的资源信息
-            if (cell.getResource() != null && cell.getResourceRemindCount() > 0) {
-                info.append("位置资源: ").append(cell.getResource().getResourceName())
-                    .append(" (剩余: ").append(cell.getResourceRemindCount()).append(")").append("\n");
-            } else {
-                info.append("位置资源: 无").append("\n");
-            }
-        } else {
-            info.append("当前位置: 未知").append("\n");
-        }
-        
-        // 背包资源信息
-        info.append("\n=== 背包资源 ===").append("\n");
-        boolean hasResources = false;
-        for (Map.Entry<IResource.IResourceEnum, Integer> entry : resources.entrySet()) {
-            if (entry.getValue() > 0) {
-                info.append(entry.getKey().getName()).append(": ").append(entry.getValue()).append("\n");
-                hasResources = true;
-            }
-        }
-        if (!hasResources) {
-            info.append("背包为空").append("\n");
-        }
-        
-        return info.toString();
-    }
+
     
     /**
      * 获取任务类型名称
@@ -490,10 +426,58 @@ public class Character implements ICharacter {
     // 这里实现资源扣减，如果不足那么回退资源
     @Override
     public synchronized Boolean coastResource(Map<IResource.IResourceEnum, Integer> createCoast) {
-        Set<IResource.IResourceEnum> iResourceEnums = createCoast.keySet();
-        for (IResource.IResourceEnum iResourceEnum : iResourceEnums) {
-
+        // 第一步：检查所有资源是否足够
+        for (Map.Entry<IResource.IResourceEnum, Integer> entry : createCoast.entrySet()) {
+            IResource.IResourceEnum resourceType = entry.getKey();
+            Integer requiredAmount = entry.getValue();
+            Integer currentAmount = resources.getOrDefault(resourceType, 0);
+            
+            if (currentAmount < requiredAmount) {
+                // 资源不足，记录日志并返回false
+                addLog(String.format("资源不足：需要%s %d个，当前只有%d个", 
+                    resourceType.getName(), requiredAmount, currentAmount));
+                return false;
+            }
         }
-        return null;
+        
+        // 第二步：所有资源都足够，开始扣减
+        Map<IResource.IResourceEnum, Integer> consumedResources = new HashMap<>();
+        try {
+            for (Map.Entry<IResource.IResourceEnum, Integer> entry : createCoast.entrySet()) {
+                IResource.IResourceEnum resourceType = entry.getKey();
+                Integer requiredAmount = entry.getValue();
+                Integer currentAmount = resources.get(resourceType);
+                
+                // 扣减资源
+                Integer newAmount = currentAmount - requiredAmount;
+                resources.put(resourceType, newAmount);
+                
+                // 记录已消耗的资源，用于可能的回退
+                consumedResources.put(resourceType, requiredAmount);
+                
+                // 记录扣减日志
+                addLog(String.format("消耗资源：%s %d个，剩余%d个", 
+                    resourceType.getName(), requiredAmount, newAmount));
+            }
+            
+            // 所有资源扣减成功
+            return true;
+            
+        } catch (Exception e) {
+            // 发生异常，回退所有已扣减的资源
+            addLog("资源扣减过程中发生异常，正在回退资源: " + e.getMessage());
+            
+            for (Map.Entry<IResource.IResourceEnum, Integer> entry : consumedResources.entrySet()) {
+                IResource.IResourceEnum resourceType = entry.getKey();
+                Integer consumedAmount = entry.getValue();
+                Integer currentAmount = resources.getOrDefault(resourceType, 0);
+                
+                // 回退资源
+                resources.put(resourceType, currentAmount + consumedAmount);
+                addLog(String.format("回退资源：%s %d个", resourceType.getName(), consumedAmount));
+            }
+            
+            return false;
+        }
     }
 }

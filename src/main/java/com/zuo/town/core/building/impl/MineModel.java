@@ -1,6 +1,7 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.BuildingEnum;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.building.IBuildingModel;
 import com.zuo.town.core.character.ICharacter;
@@ -50,17 +51,17 @@ public class MineModel implements IBuildingModel {
     
     @Override
     public IBuilding createInstance(ICharacter character) {
-        return new Building("mine", character.getCell(), character) {
-            @Override
-            public Integer getId() {
-                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
-            }
-        };
+        return new Building(BuildingEnum.MINE, character.getCell(), character);
     }
     
     @Override
     public TerrainEnum getTerrain() {
         // 矿场只能在山地地形上建造
         return TerrainEnum.HIGHLAND;
+    }
+
+    @Override
+    public String getDesc() {
+        return "人物工作，持续快速获取石头";
     }
 }

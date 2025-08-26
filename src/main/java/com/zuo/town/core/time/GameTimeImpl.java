@@ -96,4 +96,8 @@ public class GameTimeImpl implements GameTime {
     public boolean isAfter(GameTime endTime) {
         return this.totalSeconds >= endTime.getAllSecond();
     }
+
+    public String getGameFormatTime() {
+        return String.format("%s年%s日%s时%s分", getYear(), getDay(), getHour(), getMinute());
+    }
 }

@@ -13,6 +13,13 @@ public interface IBuilding extends GameObject {
     Integer getId();
 
     /**
+     * 完工
+     * @return
+     */
+    Boolean buildDone();
+
+
+    /**
      * 获取建筑物所在位置
      */
     IGameCell getGameCell();

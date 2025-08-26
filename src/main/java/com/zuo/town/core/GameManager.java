@@ -32,7 +32,7 @@ public class GameManager extends Thread{
     @Getter
     private ConcurrentHashMap<Integer, ICharacter> characterMap = null;
     @Getter
-    private ConcurrentHashMap<String, IBuilding> buildingMap = null;
+    private ConcurrentHashMap<Integer, IBuilding> buildingMap = null;
 
     // 默认地图大小
     private static final int DEFAULT_MAP_WIDTH = 50;
@@ -45,6 +45,7 @@ public class GameManager extends Thread{
         // 初始化游戏地图
         this.gameMap = new GameMap(DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT);
         characterMap = new ConcurrentHashMap<>();
+        buildingMap = new ConcurrentHashMap<>();
         // 将地图添加到游戏对象列表中，以便每帧更新
         addGameObject(gameMap);
     }
@@ -150,8 +151,8 @@ public class GameManager extends Thread{
 
     public static void registerBuilding(IBuilding iBuilding) {
         GameManager instance = getInstance();
-        ConcurrentHashMap<String, IBuilding> map = instance.getBuildingMap();
-        map.put(iBuilding.toString(), iBuilding);
+        ConcurrentHashMap<Integer, IBuilding> map = instance.getBuildingMap();
+        map.put(iBuilding.getId(), iBuilding);
     }
 
     public static <T> T getBean(Class<T> tClass) {

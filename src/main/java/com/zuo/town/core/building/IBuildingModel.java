@@ -32,4 +32,7 @@ public interface IBuildingModel {
      */
     TerrainEnum getTerrain();
 
+
+    String getDesc();
+
 }

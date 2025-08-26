@@ -50,4 +50,6 @@ public interface GameTime {
     GameTime copy();
 
     boolean isAfter(GameTime endTime);
+
+    String getGameFormatTime();
 }
