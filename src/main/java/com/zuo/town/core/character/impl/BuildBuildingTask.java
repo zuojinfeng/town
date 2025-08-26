@@ -2,6 +2,8 @@ package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.building.BuildingEnum;
+import com.zuo.town.core.building.cmd.CreateBuildingCmd;
+import com.zuo.town.core.building.executor.CreateBuildingExecutor;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.map.impl.GameCell;
@@ -30,9 +32,38 @@ public class BuildBuildingTask extends AbstractTask {
     @Override
     public String call() {
         ICharacter character = GameManager.getInstance().getCharacterMap().get(characterId);
-        // TODO: 实现建造建筑的具体逻辑
-        // 这里需要调用建筑创建命令和执行器
-        character.addLog(String.format("已在位置 (%d,%d) 建造了 %s", targetCell.getX(), targetCell.getY(), buildingType.name()));
-        return String.format("%s 已在位置 (%d,%d) 建造了 %s", character.getName(), targetCell.getX(), targetCell.getY(), buildingType.name());
+        if (character == null) {
+            return "无法找到角色 ID: " + characterId;
+        }
+        
+        try {
+            // 实现建造建筑的具体逻辑
+            // 创建建筑命令
+            CreateBuildingCmd cmd = CreateBuildingCmd.builder()
+                .setCreateCharacterId(characterId)
+                .setBuildingType(buildingType.getCode())
+                .setPosition(targetCell.getX(), targetCell.getY())
+                .build();
+                
+            // 执行建筑创建
+            CreateBuildingExecutor executor = new CreateBuildingExecutor();
+            boolean success = executor.execute(cmd);
+            
+            if (success) {
+                String successMsg = String.format("已在位置 (%d,%d) 成功建造了 %s", 
+                    targetCell.getX(), targetCell.getY(), buildingType.getName());
+                character.addLog(successMsg);
+                return String.format("%s %s", character.getName(), successMsg);
+            } else {
+                String failMsg = String.format("在位置 (%d,%d) 建造 %s 失败", 
+                    targetCell.getX(), targetCell.getY(), buildingType.getName());
+                character.addLog(failMsg);
+                return String.format("%s %s", character.getName(), failMsg);
+            }
+        } catch (Exception e) {
+            String errorMsg = String.format("建造 %s 发生错误: %s", buildingType.getName(), e.getMessage());
+            character.addLog(errorMsg);
+            return String.format("%s %s", character.getName(), errorMsg);
+        }
     }
 }

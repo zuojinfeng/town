@@ -1,7 +1,8 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
-import com.zuo.town.core.building.IBuildingModel;
+import com.zuo.town.core.building.IBuilding;
+import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.TerrainEnum;
 import com.zuo.town.core.resource.IResource;
@@ -15,7 +16,7 @@ import java.util.Map;
  * 适合在草地地形上建造，主要生产水资源（代表食物）
  */
 @Component
-public class FarmModel implements IBuildingModel {
+public class FarmModel {
     
     @Override
     public Map<IResource.IResourceEnum, Integer> getCreateCoast() {
@@ -44,5 +45,15 @@ public class FarmModel implements IBuildingModel {
         
         // 农场只能在草地地形上建造
         return cell.getTerrain() == TerrainEnum.GRASSLAND;
+    }
+    
+    @Override
+    public IBuilding createInstance(ICharacter character) {
+        return new Building("farm", character.getCell(), character) {
+            @Override
+            public Integer getId() {
+                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
+            }
+        };
     }
 }

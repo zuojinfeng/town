@@ -1,5 +1,7 @@
 package com.zuo.town.core.building;
 
+import com.zuo.town.core.character.ICharacter;
+import com.zuo.town.core.map.TerrainEnum;
 import com.zuo.town.core.resource.IResource;
 
 import java.util.Map;
@@ -15,5 +17,18 @@ public interface IBuildingModel {
      * @return
      */
     Boolean buildingAble(int x, int y);
+
+    /**
+     * 创建建筑实例
+     * @param character 建筑主人
+     * @return 建筑实例
+     */
+    IBuilding createInstance(ICharacter character);
+
+    /**
+     * 建筑需要的地形
+     * @return
+     */
+    TerrainEnum getTerrain();
 
 }

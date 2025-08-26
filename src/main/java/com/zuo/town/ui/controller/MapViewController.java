@@ -1,6 +1,8 @@
 package com.zuo.town.ui.controller;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.cmd.CreateBuildingCmd;
+import com.zuo.town.core.building.executor.CreateBuildingExecutor;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.cmd.CreateCharacterCmd;
 import com.zuo.town.core.character.executor.CreateCharacterExecutor;
@@ -672,20 +674,38 @@ public class MapViewController {
      */
     private void handleCreateBuilding(int buildingType) {
         if (selectedCellX >= 0 && selectedCellY >= 0) {
-            // 这里可以添加创建建筑的逻辑
             String buildingName = getBuildingName(buildingType);
             System.out.println("在位置(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName);
             
-            // TODO: 调用创建建筑的命令和执行器
-            // CreateBuildingCmd cmd = CreateBuildingCmd.builder()
-            //     .setCreateCharacterId(1) // 需要选择一个角色
-            //     .setBuildingType(buildingType)
-            //     .setPosition(selectedCellX, selectedCellY)
-            //     .build();
-            // CreateBuildingExecutor executor = new CreateBuildingExecutor();
-            // executor.execute(cmd);
-            
-            updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName);
+            try {
+                // 创建建筑命令
+                CreateBuildingCmd cmd = CreateBuildingCmd.builder()
+                    .setCreateCharacterId(1) // 需要选择一个角色
+                    .setBuildingType(buildingType)
+                    .setPosition(selectedCellX, selectedCellY)
+                    .build();
+                    
+                // 执行建筑创建
+                CreateBuildingExecutor executor = new CreateBuildingExecutor();
+                boolean success = executor.execute(cmd);
+                
+                if (success) {
+                    updateStatusLabel("成功在(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName);
+                    
+                    // 重新渲染地图以显示新建筑
+                    if (mapRenderer != null) {
+                        mapRenderer.render();
+                    }
+                } else {
+                    updateStatusLabel("在(" + selectedCellX + "," + selectedCellY + ")创建" + buildingName + "失败");
+                }
+                
+            } catch (Exception e) {
+                System.err.println("创建建筑失败: " + e.getMessage());
+                updateStatusLabel("创建建筑失败: " + e.getMessage());
+            }
+        } else {
+            updateStatusLabel("请先右键点击选择位置");
         }
     }
     

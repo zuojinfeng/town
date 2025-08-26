@@ -1,7 +1,9 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.building.IBuildingModel;
+import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.TerrainEnum;
 import com.zuo.town.core.resource.IResource;
@@ -44,5 +46,15 @@ public class MineModel implements IBuildingModel {
         
         // 矿场只能在山地地形上建造
         return cell.getTerrain() == TerrainEnum.HIGHLAND;
+    }
+    
+    @Override
+    public IBuilding createInstance(ICharacter character) {
+        return new Building("mine", character.getCell(), character) {
+            @Override
+            public Integer getId() {
+                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
+            }
+        };
     }
 }

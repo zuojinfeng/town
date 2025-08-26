@@ -1,7 +1,9 @@
 package com.zuo.town.core.building.impl;
 
 import com.zuo.town.core.GameManager;
+import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.building.IBuildingModel;
+import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.TerrainEnum;
 import com.zuo.town.core.resource.IResource;
@@ -45,5 +47,15 @@ public class WarehouseModel implements IBuildingModel {
         // 仓库可以在草地或森林地形上建造，但不能在水地或山地上
         return cell.getTerrain() == TerrainEnum.GRASSLAND || 
                cell.getTerrain() == TerrainEnum.FOREST;
+    }
+    
+    @Override
+    public IBuilding createInstance(ICharacter character) {
+        return new Building("warehouse", character.getCell(), character) {
+            @Override
+            public Integer getId() {
+                return character.getId() * 1000 + (int)(Math.random() * 1000); // 简单的ID生成
+            }
+        };
     }
 }
