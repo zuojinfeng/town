@@ -7,6 +7,7 @@ import com.zuo.town.core.building.IBuildingModel;
 import com.zuo.town.core.character.CharacterThreadLocal;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.impl.BuildBuildingTask;
+import com.zuo.town.core.character.impl.BuildingWorkTask;
 import com.zuo.town.core.character.tool.records.ResourceTypeResp;
 import com.zuo.town.core.character.tool.records.TerrainTypeResp;
 import com.zuo.town.core.map.IGameCell;
@@ -195,6 +196,45 @@ public class BuildingTool {
             iCharacter.addLog("建造失败：" + e.getMessage());
             System.err.println("建造失败: " + e.getMessage());
         }
+    }
+
+
+    public record BuildingInfo() {
+
+    }
+
+
+    // TODO 获取当前角色的建筑信息
+    @Tool
+    public List<BuildingInfo> myBuildingInfo() {
+        ConcurrentHashMap<Integer, IBuilding> buildingMap = GameManager.getInstance().getBuildingMap();
+
+        ICharacter iCharacter = CharacterThreadLocal.get();
+
+        Integer id = iCharacter.getId();
+
+        for (IBuilding value : buildingMap.values()) {
+            if (value.getMaster().getId() == id) {
+                //
+            }
+        }
+
+    }
+
+    // TODO 使用当前位置的建筑
+    @Tool(returnDirect = true)
+    public void useBuilding(int buildingId, int buildingType) {
+        GameManager instance = GameManager.getInstance();
+        IBuilding iBuilding = GameManager.getInstance().getBuildingMap().get(buildingId);
+
+        ICharacter iCharacter = CharacterThreadLocal.get();
+
+        iCharacter.getCell().getX();
+        iCharacter.getCell().getY();
+
+        // 判断当前位置的建筑 是否匹配如果匹配创建一个对应的Task
+        new BuildingWorkTask();
+
     }
 
 }

@@ -159,11 +159,14 @@ public class Character implements ICharacter {
         if (gameTime.getSecond() == 0) { // 每分钟执行一次
             decreaseFullness(new BigDecimal("0.1"));
         }
-        
-        // 饱腹度影响健康值
-        if (fullness.compareTo(BigDecimal.ZERO) <= 0) {
-            decreaseHealth(new BigDecimal("1.0"));
-        }
+
+        decreaseHealth(new BigDecimal("1.0"));
+
+
+//        // 饱腹度影响健康值
+//        if (fullness.compareTo(BigDecimal.ZERO) <= 0) {
+//            decreaseHealth(new BigDecimal("1.0"));
+//        }
     }
 
     private void callAI() {
@@ -186,7 +189,7 @@ public class Character implements ICharacter {
             String string = new UserInfoTool().getUserInfo().toString();
 
 //            logs += "\n" +string + "\n下一步准备干什么呢? 先看下资源情况建造一个房屋吧";  // 直接使用日志，不再重复获取信息
-            logs += "\n" +string + "\n先建造一个房屋吧";  // 直接使用日志，不再重复获取信息
+            logs += "\n" +string + "\n那么你想做什么呢?";  // 直接使用日志，不再重复获取信息
 
             // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient

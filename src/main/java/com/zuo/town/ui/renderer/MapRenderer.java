@@ -221,7 +221,9 @@ public class MapRenderer {
                             
                             return; // 移动中的角色不渲染静态位置
                         }else if (Objects.equals(currentTask.getTaskingType(), ITask.BUILD_BUILDING)) {
-                            // TODO 我希望这里把角色渲染成一个锤子，不断地捶打来表示建造的动作
+                            // 渲染建造中的角色（锤子动画效果）
+                            renderBuildingCharacter(character, cellX, cellY, offsetX, offsetY, gameTime);
+                            return; // 建造中的角色不渲染默认的圆形图标
                         }
                     }
 
@@ -590,6 +592,107 @@ public class MapRenderer {
             gc.setFill(Color.DARKBLUE);
             gc.setFont(javafx.scene.text.Font.font(8));
             gc.fillText(character.getName(), renderX - 8, renderY + 50);
+        }
+    }
+    
+    /**
+     * 渲染建造中的角色（锤子动画效果）
+     * @param character 角色对象
+     * @param cellX 角色所在的格子X坐标
+     * @param cellY 角色所在的格子Y坐标
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     * @param gameTime 游戏时间（用于计算动画帧）
+     */
+    private void renderBuildingCharacter(com.zuo.town.core.character.ICharacter character, 
+                                       int cellX, int cellY, 
+                                       int offsetX, int offsetY, 
+                                       GameTime gameTime) {
+        // 计算基本渲染位置（像素坐标）
+        double baseX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double baseY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        
+        // 使用游戏时间计算动画帧（每秒打击2次）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double animationCycle = (timeMillis % 500) / 500.0; // 0.5秒一个周期
+        
+        // 计算锤子的摇摆角度（-45度到+15度的摆动）
+        double hammerAngle;
+        if (animationCycle < 0.3) {
+            // 上挥阶段（0-0.3）：从-45度到+15度
+            hammerAngle = -45 + (60 * animationCycle / 0.3);
+        } else if (animationCycle < 0.5) {
+            // 下砸阶段（0.3-0.5）：从+15度到-30度
+            hammerAngle = 15 - (45 * (animationCycle - 0.3) / 0.2);
+        } else {
+            // 恢复阶段（0.5-1.0）：从-30度到-45度
+            hammerAngle = -30 - (15 * (animationCycle - 0.5) / 0.5);
+        }
+        
+        // 转换为弧度
+        double hammerAngleRad = Math.toRadians(hammerAngle);
+        
+        // 锤子的尺寸参数
+        double hammerLength = 25; // 锤子柄长度
+        double hammerHeadWidth = 12; // 锤子头宽度
+        double hammerHeadHeight = 8; // 锤子头高度
+        
+        // 计算锤子头的位置
+        double hammerHeadX = baseX + hammerLength * Math.cos(hammerAngleRad);
+        double hammerHeadY = baseY + hammerLength * Math.sin(hammerAngleRad);
+        
+        // 绘制锤子柄（棕色线条）
+        gc.setStroke(Color.SADDLEBROWN);
+        gc.setLineWidth(4);
+        gc.strokeLine(baseX, baseY, hammerHeadX, hammerHeadY);
+        
+        // 绘制锤子头（灰色矩形）
+        gc.save(); // 保存当前状态
+        gc.translate(hammerHeadX, hammerHeadY); // 移动到锤子头位置
+        gc.rotate(Math.toDegrees(hammerAngleRad)); // 旋转到锤子角度
+        
+        // 锤子头主体（深灰色）
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(-hammerHeadWidth/2, -hammerHeadHeight/2, hammerHeadWidth, hammerHeadHeight);
+        
+        // 锤子头边框（黑色）
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeRect(-hammerHeadWidth/2, -hammerHeadHeight/2, hammerHeadWidth, hammerHeadHeight);
+        
+        gc.restore(); // 恢复状态
+        
+        // 绘制手柄位置（小圆点表示手部）
+        gc.setFill(Color.PEACHPUFF); // 肉色
+        gc.fillOval(baseX - 4, baseY - 4, 8, 8);
+        gc.setStroke(Color.BROWN);
+        gc.setLineWidth(1);
+        gc.strokeOval(baseX - 4, baseY - 4, 8, 8);
+        
+        // 在建造位置显示特效（小星星或火花）
+        if (animationCycle < 0.1) { // 只在打击的瞬间显示
+            // 绘制的火花效果
+            double sparkX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+            double sparkY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0 + 15; // 在地面位置
+            
+            gc.setFill(Color.YELLOW.deriveColor(0, 1, 1, 0.8));
+            for (int i = 0; i < 3; i++) {
+                double sparkOffsetX = (Math.random() - 0.5) * 10;
+                double sparkOffsetY = (Math.random() - 0.5) * 5;
+                gc.fillOval(sparkX + sparkOffsetX - 1, sparkY + sparkOffsetY - 1, 2, 2);
+            }
+        }
+        
+        // 显示建造状态文字
+        gc.setFill(Color.DARKRED);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("建造中...", baseX - 20, baseY + 35);
+        
+        // 显示角色名称
+        if (character.getName() != null && !character.getName().isEmpty()) {
+            gc.setFill(Color.DARKBLUE);
+            gc.setFont(javafx.scene.text.Font.font(8));
+            gc.fillText(character.getName(), baseX - 15, baseY + 50);
         }
     }
 }
