@@ -31,6 +31,8 @@ public interface IGameCell extends GameObject {
      */
     TerrainEnum getTerrain();
 
+
+
     /**
      * 草地 无
      * 山地 无

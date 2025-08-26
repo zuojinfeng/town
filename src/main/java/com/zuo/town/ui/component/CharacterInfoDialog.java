@@ -3,6 +3,8 @@ package com.zuo.town.ui.component;
 import com.zuo.town.core.character.ICharacter;
 import com.zuo.town.core.character.dto.CharacterInfoDTO;
 import com.zuo.town.core.character.tool.UserInfoTool;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -28,6 +30,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.util.Duration;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -76,11 +79,15 @@ public class CharacterInfoDialog {
     private Label statusText;
     private Label nameLabel;
     
+    // 自动刷新定时器
+    private Timeline autoRefreshTimer;
+    
     public CharacterInfoDialog(ICharacter character) {
         this.character = character;
         this.characterInfo = getCharacterInfo();
         initializeDialog();
         updateCharacterInfo(); // 确保界面正确显示角色信息
+        setupAutoRefresh(); // 设置自动刷新
     }
     
     /**
@@ -162,7 +169,13 @@ public class CharacterInfoDialog {
         Button closeButton = new Button("✕");
         closeButton.setStyle("-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 15; -fx-border-radius: 15;");
         closeButton.setPrefSize(30, 30);
-        closeButton.setOnAction(e -> dialogStage.close());
+        closeButton.setOnAction(e -> {
+            // 停止自动刷新定时器
+            if (autoRefreshTimer != null) {
+                autoRefreshTimer.stop();
+            }
+            dialogStage.close();
+        });
         
         // 设置鼠标悬停效果
         closeButton.setOnMouseEntered(e -> closeButton.setStyle("-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 15; -fx-border-radius: 15;"));
@@ -518,14 +531,6 @@ public class CharacterInfoDialog {
      * 更新状态条
      */
     private void updateStatusBars() {
-        // 调试输出
-        System.out.println("正在更新状态条...");
-        if (characterInfo != null) {
-            System.out.println("健康值: " + characterInfo.getHealth());
-            System.out.println("饱腹度: " + characterInfo.getFullness());
-            System.out.println("金钱: " + characterInfo.getBalance());
-        }
-        
         if (healthBar != null && characterInfo != null && characterInfo.getHealth() != null) {
             double healthValue = characterInfo.getHealth().doubleValue() / 100.0;
             healthBar.setProgress(healthValue);
@@ -551,8 +556,6 @@ public class CharacterInfoDialog {
                 healthColor
             );
             healthBar.setStyle(healthStyle);
-        } else {
-            System.out.println("健康条更新失败: healthBar=" + healthBar + ", characterInfo=" + characterInfo);
         }
         
         if (fullnessBar != null && characterInfo != null && characterInfo.getFullness() != null) {
@@ -580,12 +583,10 @@ public class CharacterInfoDialog {
                 fullnessColor
             );
             fullnessBar.setStyle(fullnessStyle);
-        } else {
-            System.out.println("饱腹度条更新失败: fullnessBar=" + fullnessBar + ", characterInfo=" + characterInfo);
         }
         
         if (balanceLabel != null && characterInfo != null && characterInfo.getBalance() != null) {
-            String balanceText = String.format("%.2f", characterInfo.getBalance());  // 移除重复的货币符号
+            String balanceText = String.format("%.2f", characterInfo.getBalance());
             balanceLabel.setText(balanceText);
             
             // 根据金钱数量设置颜色
@@ -597,8 +598,6 @@ public class CharacterInfoDialog {
             } else {
                 balanceLabel.setTextFill(Color.web("#e74c3c")); // 红色 - 贫穷
             }
-        } else {
-            System.out.println("金钱显示更新失败: balanceLabel=" + balanceLabel + ", characterInfo=" + characterInfo);
         }
     }
     
@@ -848,6 +847,35 @@ public class CharacterInfoDialog {
     }
     
     /**
+     * 设置自动刷新
+     */
+    private void setupAutoRefresh() {
+        // 创建定时器，每2秒刷新一次
+        autoRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(2), e -> {
+            try {
+                // 重新设置角色上下文
+                com.zuo.town.core.character.CharacterThreadLocal.set(character);
+                // 重新获取最新角色信息
+                CharacterInfoDTO newCharacterInfo = getCharacterInfo();
+                if (newCharacterInfo != null) {
+                    this.characterInfo = newCharacterInfo;
+                    // 更新界面显示
+                    updateCharacterInfo();
+                    updateBasicInfoSection();
+                }
+            } catch (Exception ex) {
+                System.err.println("自动刷新失败: " + ex.getMessage());
+            }
+        }));
+        
+        // 设置为无限循环
+        autoRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+        
+        // 启动定时器
+        autoRefreshTimer.play();
+    }
+    
+    /**
      * 显示弹框
      */
     public void show() {
@@ -859,7 +887,31 @@ public class CharacterInfoDialog {
      * 隐藏弹框
      */
     public void hide() {
+        // 停止自动刷新定时器
+        if (autoRefreshTimer != null) {
+            autoRefreshTimer.stop();
+        }
         dialogStage.hide();
+    }
+    
+    /**
+     * 手动刷新角色信息（供外部调用）
+     */
+    public void refreshCharacterInfo() {
+        try {
+            // 重新设置角色上下文
+            com.zuo.town.core.character.CharacterThreadLocal.set(character);
+            // 重新获取最新角色信息
+            CharacterInfoDTO newCharacterInfo = getCharacterInfo();
+            if (newCharacterInfo != null) {
+                this.characterInfo = newCharacterInfo;
+                // 更新界面显示
+                updateCharacterInfo();
+                updateBasicInfoSection();
+            }
+        } catch (Exception ex) {
+            System.err.println("手动刷新失败: " + ex.getMessage());
+        }
     }
     
     /**

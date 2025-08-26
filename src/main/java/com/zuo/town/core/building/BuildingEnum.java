@@ -34,6 +34,24 @@ public enum BuildingEnum {
                 throw new IllegalArgumentException("不支持的建筑类型: " + buildingEnum);
         }
     }
+
+    public static IBuildingModel getModelByBuildingEnum(int code) {
+        BuildingEnum buildingEnum = getBuildingByCode(code);
+        switch (buildingEnum) {
+            case HOUSE:
+                return new HouseModel();
+            case FARM:
+                return new FarmModel();
+            case MINE:
+                return new MineModel();
+            case WAREHOUSE:
+                return new WarehouseModel();
+            default:
+                throw new IllegalArgumentException("不支持的建筑类型: " + buildingEnum);
+        }
+    }
+
+
     
     /**
      * 根据代码获取建筑类型

@@ -7,6 +7,7 @@ import org.springframework.ai.chat.client.ChatClient;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public interface ICharacter extends GameObject {
 
@@ -95,4 +96,6 @@ public interface ICharacter extends GameObject {
      * 清空所有日志
      */
     void clearLogs();
+
+    Boolean coastResource(Map<IResource.IResourceEnum, Integer> createCoast);
 }

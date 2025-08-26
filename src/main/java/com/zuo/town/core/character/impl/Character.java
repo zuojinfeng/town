@@ -486,4 +486,14 @@ public class Character implements ICharacter {
         characterLogs.clear();
         logs.clear();
     }
+
+    // 这里实现资源扣减，如果不足那么回退资源
+    @Override
+    public synchronized Boolean coastResource(Map<IResource.IResourceEnum, Integer> createCoast) {
+        Set<IResource.IResourceEnum> iResourceEnums = createCoast.keySet();
+        for (IResource.IResourceEnum iResourceEnum : iResourceEnums) {
+
+        }
+        return null;
+    }
 }

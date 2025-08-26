@@ -10,6 +10,9 @@ import java.util.Map;
 
 public interface IBuilding extends GameObject {
 
+    Integer getId();
+
+
     /**
      * 获取建筑物所在位置
      */

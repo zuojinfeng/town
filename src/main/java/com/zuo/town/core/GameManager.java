@@ -27,6 +27,8 @@ public class GameManager extends Thread{
     @Getter
     private GameMap gameMap;
 
+
+
     @Getter
     private ConcurrentHashMap<Integer, ICharacter> characterMap = null;
     @Getter
@@ -160,5 +162,9 @@ public class GameManager extends Thread{
     public void addCharacter(Character character) {
         characterMap.put(character.getId(), character);
         addGameObject(character);
+    }
+
+    public synchronized void lockCell() {
+
     }
 }
