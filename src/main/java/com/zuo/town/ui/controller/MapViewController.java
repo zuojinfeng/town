@@ -16,8 +16,10 @@ import com.zuo.town.ui.model.RenderLayer;
 import com.zuo.town.ui.renderer.MapRenderer;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -28,6 +30,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import java.math.BigDecimal;
@@ -124,7 +127,10 @@ public class MapViewController {
         // 状态标签
         statusLabel = new Label("游戏未启动");
         
-        rootContainer.getChildren().addAll(controlPanel, mainContent, statusLabel);
+        // 创建建筑图例面板
+        HBox buildingLegendPanel = createBuildingLegendPanel();
+        
+        rootContainer.getChildren().addAll(controlPanel, mainContent, statusLabel, buildingLegendPanel);
         
         Scene scene = new Scene(rootContainer, 1200, 750); // 增加窗口宽度以适应详细信息面板
         
@@ -288,6 +294,179 @@ public class MapViewController {
         );
         
         return controlPanel;
+    }
+    
+    /**
+     * 创建建筑图例面板
+     */
+    private HBox createBuildingLegendPanel() {
+        HBox legendPanel = new HBox(20);
+        legendPanel.setPadding(new Insets(10, 5, 5, 5));
+        legendPanel.setAlignment(Pos.CENTER_LEFT);
+        legendPanel.setStyle("-fx-background-color: #f8f9fa; -fx-border-color: #dee2e6; -fx-border-width: 1; -fx-border-radius: 5;");
+        
+        Label legendTitle = new Label("建筑图例:");
+        legendTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 12px;");
+        
+        // 房屋图例
+        HBox houseItem = createBuildingLegendItem("房屋", "#8B4513", "#DC143C");
+        
+        // 农场图例
+        HBox farmItem = createBuildingLegendItem("农场", "#A0522D", "#32CD32");
+        
+        // 矿场图例
+        HBox mineItem = createBuildingLegendItem("矿场", "#696969", "#FFD700");
+        
+        // 仓库图例
+        HBox warehouseItem = createBuildingLegendItem("仓库", "#D3D3D3", "#DEB887");
+        
+        legendPanel.getChildren().addAll(legendTitle, houseItem, farmItem, mineItem, warehouseItem);
+        
+        return legendPanel;
+    }
+    
+    /**
+     * 创建单个建筑图例项
+     * @param name 建筑名称
+     * @param primaryColor 主色
+     * @param secondaryColor 辅助色
+     */
+    private HBox createBuildingLegendItem(String name, String primaryColor, String secondaryColor) {
+        HBox item = new HBox(5);
+        item.setAlignment(Pos.CENTER_LEFT);
+        
+        // 创建建筑图标（简化版）
+        Canvas iconCanvas = new Canvas(24, 24);
+        GraphicsContext gc = iconCanvas.getGraphicsContext2D();
+        
+        // 清空背景
+        gc.clearRect(0, 0, 24, 24);
+        
+        // 根据建筑类型绘制不同图标
+        if ("房屋".equals(name)) {
+            drawHouseIcon(gc, primaryColor, secondaryColor);
+        } else if ("农场".equals(name)) {
+            drawFarmIcon(gc, primaryColor, secondaryColor);
+        } else if ("矿场".equals(name)) {
+            drawMineIcon(gc, primaryColor, secondaryColor);
+        } else if ("仓库".equals(name)) {
+            drawWarehouseIcon(gc, primaryColor, secondaryColor);
+        }
+        
+        Label nameLabel = new Label(name);
+        nameLabel.setStyle("-fx-font-size: 11px;");
+        
+        item.getChildren().addAll(iconCanvas, nameLabel);
+        
+        return item;
+    }
+    
+    /**
+     * 绘制房屋图标
+     */
+    private void drawHouseIcon(GraphicsContext gc, String primaryColor, String secondaryColor) {
+        // 绘制房屋主体
+        gc.setFill(Color.web(primaryColor));
+        gc.fillRect(6, 12, 12, 8);
+        
+        // 绘制屋顶
+        gc.setFill(Color.web(secondaryColor));
+        double[] roofX = {4, 12, 20};
+        double[] roofY = {12, 4, 12};
+        gc.fillPolygon(roofX, roofY, 3);
+        
+        // 绘制门
+        gc.setFill(Color.DARKBLUE);
+        gc.fillRect(10, 16, 4, 4);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.5);
+        gc.strokeRect(6, 12, 12, 8);
+        gc.strokePolygon(roofX, roofY, 3);
+    }
+    
+    /**
+     * 绘制农场图标
+     */
+    private void drawFarmIcon(GraphicsContext gc, String primaryColor, String secondaryColor) {
+        // 绘制农田背景
+        gc.setFill(Color.web(primaryColor));
+        gc.fillRect(4, 8, 16, 12);
+        
+        // 绘制作物点
+        gc.setFill(Color.web(secondaryColor));
+        for (int i = 0; i < 6; i++) {
+            double cropX = 6 + (i % 3) * 4;
+            double cropY = 10 + (i / 3) * 4;
+            gc.fillOval(cropX, cropY, 2, 2);
+        }
+        
+        // 绘制农具
+        gc.setStroke(Color.web(primaryColor));
+        gc.setLineWidth(1);
+        gc.strokeLine(18, 6, 20, 18);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.5);
+        gc.strokeRect(4, 8, 16, 12);
+    }
+    
+    /**
+     * 绘制矿场图标
+     */
+    private void drawMineIcon(GraphicsContext gc, String primaryColor, String secondaryColor) {
+        // 绘制矿洞入口
+        gc.setFill(Color.web(primaryColor));
+        gc.fillRect(6, 10, 12, 6);
+        
+        // 绘制矿洞
+        gc.setFill(Color.BLACK);
+        gc.fillOval(8, 11, 8, 4);
+        
+        // 绘制矿车轨道
+        gc.setStroke(Color.web(primaryColor));
+        gc.setLineWidth(0.5);
+        gc.strokeLine(4, 18, 20, 18);
+        gc.strokeLine(4, 19, 20, 19);
+        
+        // 绘制矿石
+        gc.setFill(Color.web(secondaryColor));
+        gc.fillOval(5, 16, 2, 2);
+        gc.fillOval(17, 15, 2, 2);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.5);
+        gc.strokeRect(6, 10, 12, 6);
+    }
+    
+    /**
+     * 绘制仓库图标
+     */
+    private void drawWarehouseIcon(GraphicsContext gc, String primaryColor, String secondaryColor) {
+        // 绘制仓库主体
+        gc.setFill(Color.web(primaryColor));
+        gc.fillRect(4, 6, 16, 14);
+        
+        // 绘制仓库门
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(8, 14, 8, 6);
+        
+        // 绘制货物箱子
+        gc.setFill(Color.web(secondaryColor));
+        gc.fillRect(6, 8, 3, 3);
+        gc.fillRect(12, 9, 3, 3);
+        gc.fillRect(16, 8, 3, 3);
+        
+        // 绘制边框
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.5);
+        gc.strokeRect(4, 6, 16, 14);
+        gc.strokeRect(6, 8, 3, 3);
+        gc.strokeRect(12, 9, 3, 3);
+        gc.strokeRect(16, 8, 3, 3);
     }
     
     /**

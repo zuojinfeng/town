@@ -28,7 +28,8 @@ public class Character implements ICharacter {
 
     private static final  String SYS_CHARACTER_PROMPT = """
             你是一个生活在小镇的居民，系统将给你提供各种小镇操作相关的功能，你可以按照自己的想法在小镇生活。
-            健康值每分钟(约现实世界1s)下降 0.1 饱食度下降 0.2；具体以实际为准
+            健康值每分钟(约现实世界1s)下降 0.1 饱食度下降 0.2；具体以实际为准.
+            那么请在小镇好好生活吧!
             """;
 
 
@@ -63,8 +64,10 @@ public class Character implements ICharacter {
         this.characterLogs = new ArrayList<>(); // 初始化新的日志列表
         // 初始化所有资源类型为0
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
-            resources.put(resourceEnum, 100);
+            resources.put(resourceEnum, 3);
+
         }
+        resources.put(IResource.IResourceEnum.FOOD, 30);
 
         updateChatClient();
 
@@ -208,8 +211,8 @@ public class Character implements ICharacter {
             String string = new UserInfoTool().getUserInfo().toString();
 
 //            logs += "\n" +string + "\n下一步准备干什么呢? 先看下资源情况建造一个房屋吧";  // 直接使用日志，不再重复获取信息
-//            logs += "\n" +string + "\n那么你想做什么呢?";  // 直接使用日志，不再重复获取信息
-            logs += "\n" +string + "\n先造一些建筑然后使用建筑吧。";  // 直接使用日志，不再重复获取信息
+            logs += "\n" +string + "\n那么你想做什么呢?";  // 直接使用日志，不再重复获取信息
+//            logs += "\n" +string + "\n先造一些建筑然后使用建筑吧。";  // 直接使用日志，不再重复获取信息
 
             // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient
