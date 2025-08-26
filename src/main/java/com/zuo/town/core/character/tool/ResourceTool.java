@@ -62,7 +62,7 @@ public class ResourceTool {
 
     @Tool(returnDirect = true, description = "开采当前地块资源")
     public String exploitResource(ExploitResourceReq exploitResourceReq) {
-        GameMap gameMap = GameManager.getInstance().getGameMap();
+         GameMap gameMap = GameManager.getInstance().getGameMap();
 
         ICharacter iCharacter = CharacterThreadLocal.get();
         ITask currentTask = iCharacter.getCurrentTask();

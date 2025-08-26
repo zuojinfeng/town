@@ -74,7 +74,7 @@ public class MoveTool {
 
 
     @Tool(returnDirect = true, description = "移动到地图的某一个地点,如需确定地图边界可以先查看地图信息")
-    public void move(MoveReq moveReq) {
+    public void move(MoveReq moveReq,@ToolParam(description = "移动的原因可") String reason) {
         GameManager instance = GameManager.getInstance();
 
         GameTime gameTime = GameManager.getInstance().getGameTime().copy();
@@ -91,7 +91,7 @@ public class MoveTool {
 
 
         iCharacter.appendTask(movingTask);
-        iCharacter.addLog(String.format("我决定从(%s,%s)前往(%s,%s) 需要的时间%s", currX, currY, moveReq.x, moveReq.y, moveCalResp.needTime));
+        iCharacter.addLog(String.format("我决定从(%s,%s)前往(%s,%s)因为我想%s 需要的时间%s", currX, currY, moveReq.x, moveReq.y,reason, moveCalResp.needTime));
 
     }
 
