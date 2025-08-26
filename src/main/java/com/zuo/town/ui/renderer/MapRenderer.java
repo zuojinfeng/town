@@ -246,6 +246,10 @@ public class MapRenderer {
                             // 根据在不同建筑工作显示不同图标，如睡觉zzz，矿场稿子，农田玉米
                             renderWorkingCharacter(character, cellX, cellY, offsetX, offsetY, gameTime, currentTask);
                             return; // 工作中的角色不渲染默认的圆形图标
+                        }else if (Objects.equals(currentTask.getTaskingType(), ITask.EXPLOIT_RESOURCE)) {
+                            // 渲染收集资源中的角色（根据资源类型显示不同动画）
+                            renderResourceCollectingCharacter(character, cellX, cellY, offsetX, offsetY, gameTime, currentTask);
+                            return; // 收集资源中的角色不渲染默认的圆形图标
                         }
                     }
 
@@ -1137,5 +1141,361 @@ public class MapRenderer {
         gc.setFill(Color.DARKMAGENTA);
         gc.setFont(javafx.scene.text.Font.font(10));
         gc.fillText("工作中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染收集资源中的角色
+     * @param character 角色对象
+     * @param cellX 角色所在的格子X坐标
+     * @param cellY 角色所在的格子Y坐标
+     * @param offsetX X轴偏移
+     * @param offsetY Y轴偏移
+     * @param gameTime 游戏时间（用于动画）
+     * @param currentTask 当前收集资源任务
+     */
+    private void renderResourceCollectingCharacter(com.zuo.town.core.character.ICharacter character,
+                                                  int cellX, int cellY,
+                                                  int offsetX, int offsetY,
+                                                  GameTime gameTime,
+                                                  ITask currentTask) {
+        // 计算基本渲染位置
+        double baseX = cellX * CELL_SIZE + offsetX + CELL_SIZE / 2.0;
+        double baseY = cellY * CELL_SIZE + offsetY + CELL_SIZE / 2.0;
+        
+        // 获取收集资源任务
+        if (currentTask instanceof com.zuo.town.core.character.impl.ExploitResourceTask) {
+            com.zuo.town.core.character.impl.ExploitResourceTask resourceTask = 
+                (com.zuo.town.core.character.impl.ExploitResourceTask) currentTask;
+            
+            // 获取资源类型（通过反射获取私有字段）
+            com.zuo.town.core.resource.IResource.IResourceEnum resourceType = getResourceTypeFromTask(resourceTask);
+            
+            // 根据资源类型渲染不同动画
+            if (resourceType != null) {
+                switch (resourceType) {
+                    case WOOD:
+                        renderWoodCollectingCharacter(baseX, baseY, gameTime);
+                        break;
+                    case STONE:
+                        renderStoneCollectingCharacter(baseX, baseY, gameTime);
+                        break;
+                    case WATER:
+                        renderWaterCollectingCharacter(baseX, baseY, gameTime);
+                        break;
+                    case FOOD:
+                        renderFoodCollectingCharacter(baseX, baseY, gameTime);
+                        break;
+                    default:
+                        renderGenericResourceCollectingCharacter(baseX, baseY, gameTime);
+                        break;
+                }
+            } else {
+                // 无法确定资源类型，使用通用动画
+                renderGenericResourceCollectingCharacter(baseX, baseY, gameTime);
+            }
+        } else {
+            // 不是资源收集任务，使用通用动画
+            renderGenericResourceCollectingCharacter(baseX, baseY, gameTime);
+        }
+        
+        // 显示角色名称
+        if (character.getName() != null && !character.getName().isEmpty()) {
+            gc.setFill(Color.DARKBLUE);
+            gc.setFont(javafx.scene.text.Font.font(8));
+            gc.fillText(character.getName(), baseX - 15, baseY + 50);
+        }
+    }
+    
+    /**
+     * 通过反射获取ExploitResourceTask中的资源类型
+     */
+    private com.zuo.town.core.resource.IResource.IResourceEnum getResourceTypeFromTask(
+            com.zuo.town.core.character.impl.ExploitResourceTask task) {
+        try {
+            // 使用反射获取私有字段resourceType
+            java.lang.reflect.Field resourceTypeField = task.getClass().getDeclaredField("resourceType");
+            resourceTypeField.setAccessible(true);
+            return (com.zuo.town.core.resource.IResource.IResourceEnum) resourceTypeField.get(task);
+        } catch (Exception e) {
+            // 反射失败，返回null
+            return null;
+        }
+    }
+    
+    /**
+     * 渲染收集木头的角色（斧子动画）
+     */
+    private void renderWoodCollectingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体（棕色）
+        gc.setFill(Color.FORESTGREEN.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 计算斧子动画（左右摇摆）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double animationCycle = (timeMillis % 1000) / 1000.0; // 1秒一个周期
+        
+        double axeAngle;
+        if (animationCycle < 0.5) {
+            // 左挥阶段（0-0.5）：从-30度到+30度
+            axeAngle = -30 + (60 * animationCycle / 0.5);
+        } else {
+            // 右挥阶段（0.5-1.0）：从+30度到-30度
+            axeAngle = 30 - (60 * (animationCycle - 0.5) / 0.5);
+        }
+        
+        double axeAngleRad = Math.toRadians(axeAngle);
+        double axeLength = 18;
+        
+        // 绘制斧子柄
+        double axeEndX = x + axeLength * Math.cos(axeAngleRad);
+        double axeEndY = y + axeLength * Math.sin(axeAngleRad);
+        
+        gc.setStroke(Color.SADDLEBROWN);
+        gc.setLineWidth(3);
+        gc.strokeLine(x, y, axeEndX, axeEndY);
+        
+        // 绘制斧头
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(axeEndX - 3, axeEndY - 6, 6, 8);
+        
+        // 绘制木屑片动画（飞散效果）
+        if (animationCycle < 0.2) { // 只在砥击的瞬间显示
+            for (int i = 0; i < 4; i++) {
+                double chipX = x + (Math.random() - 0.5) * 20;
+                double chipY = y + (Math.random() - 0.5) * 15;
+                gc.setFill(Color.BURLYWOOD.deriveColor(0, 1, 1, 0.8));
+                gc.fillOval(chipX - 1, chipY - 1, 2, 2);
+            }
+        }
+        
+        // 绘制树木图标（右上角）
+        gc.setFill(Color.DARKGREEN);
+        gc.fillOval(x + 8, y - 12, 8, 8); // 树冠
+        gc.setFill(Color.SADDLEBROWN);
+        gc.fillRect(x + 10, y - 4, 4, 6); // 树干
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKGREEN);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKGREEN);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("砥树中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染收集石头的角色（稿子动画）
+     */
+    private void renderStoneCollectingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体（灰色）
+        gc.setFill(Color.DARKGRAY.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 计算稿子动画（上下敲击）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double animationCycle = (timeMillis % 800) / 800.0; // 0.8秒一个周期
+        
+        double pickaxeAngle;
+        if (animationCycle < 0.3) {
+            // 上举阶段（0-0.3）：从-45度到+10度
+            pickaxeAngle = -45 + (55 * animationCycle / 0.3);
+        } else if (animationCycle < 0.5) {
+            // 下砸阶段（0.3-0.5）：从+10度到-35度
+            pickaxeAngle = 10 - (45 * (animationCycle - 0.3) / 0.2);
+        } else {
+            // 恢复阶段（0.5-1.0）：从-35度到-45度
+            pickaxeAngle = -35 - (10 * (animationCycle - 0.5) / 0.5);
+        }
+        
+        double pickaxeAngleRad = Math.toRadians(pickaxeAngle);
+        double pickaxeLength = 20;
+        
+        // 绘制稿子柄
+        double pickaxeEndX = x + pickaxeLength * Math.cos(pickaxeAngleRad);
+        double pickaxeEndY = y + pickaxeLength * Math.sin(pickaxeAngleRad);
+        
+        gc.setStroke(Color.BROWN);
+        gc.setLineWidth(3);
+        gc.strokeLine(x, y, pickaxeEndX, pickaxeEndY);
+        
+        // 绘制稿子头
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(pickaxeEndX - 2, pickaxeEndY - 6, 8, 4);
+        
+        // 绘制石块碎片动画
+        if (animationCycle < 0.15) { // 只在敲击的瞬间显示
+            for (int i = 0; i < 5; i++) {
+                double rockX = x + (Math.random() - 0.5) * 15;
+                double rockY = y + 10 + (Math.random() * 8);
+                gc.setFill(Color.GRAY.deriveColor(0, 1, 1, 0.9));
+                gc.fillOval(rockX - 1, rockY - 1, 3, 3);
+            }
+        }
+        
+        // 绘制石头图标（右上角）
+        gc.setFill(Color.GRAY);
+        gc.fillOval(x + 8, y - 12, 8, 8);
+        gc.setStroke(Color.DARKGRAY);
+        gc.setLineWidth(1);
+        gc.strokeOval(x + 8, y - 12, 8, 8);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKGRAY);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKGRAY);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("采石中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染收集水的角色（水桶动画）
+     */
+    private void renderWaterCollectingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体（蓝色）
+        gc.setFill(Color.LIGHTBLUE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 计算水桶动画（上下晃动）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double wave = Math.sin((timeMillis % 1500) / 1500.0 * Math.PI * 2) * 3;
+        
+        // 绘制水桶（右侧）
+        double bucketX = x + 12;
+        double bucketY = y + wave;
+        
+        // 水桶主体
+        gc.setFill(Color.BROWN);
+        gc.fillRect(bucketX - 3, bucketY - 2, 6, 8);
+        
+        // 水桶把手
+        gc.setStroke(Color.BROWN);
+        gc.setLineWidth(1);
+        gc.strokeLine(bucketX - 3, bucketY + 1, bucketX - 6, bucketY - 1);
+        
+        // 水液效果
+        gc.setFill(Color.LIGHTBLUE.deriveColor(0, 1, 1, 0.7));
+        gc.fillRect(bucketX - 2, bucketY - 1, 4, 5);
+        
+        // 绘制水滴动画
+        double dropPhase = (timeMillis % 800) / 800.0;
+        if (dropPhase < 0.5) {
+            double dropY = bucketY + 6 + (dropPhase * 10);
+            gc.setFill(Color.BLUE.deriveColor(0, 1, 1, 0.8));
+            gc.fillOval(bucketX - 1, dropY - 1, 2, 2);
+        }
+        
+        // 绘制水源图标（左上角）
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillOval(x - 12, y - 12, 6, 6);
+        gc.fillOval(x - 10, y - 10, 4, 4);
+        gc.fillOval(x - 8, y - 8, 2, 2);
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKBLUE);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKBLUE);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("取水中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染收集食物的角色（采摘动画）
+     */
+    private void renderFoodCollectingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体（绿色）
+        gc.setFill(Color.LIGHTGREEN.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 计算采摘动画（手臂伸缩）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double pickingCycle = (timeMillis % 1200) / 1200.0; // 1.2秒一个周期
+        
+        double armExtension = Math.sin(pickingCycle * Math.PI * 2) * 5;
+        
+        // 绘制手臂（伸向果实）
+        gc.setStroke(Color.PEACHPUFF);
+        gc.setLineWidth(2);
+        gc.strokeLine(x, y, x + 10 + armExtension, y - 8);
+        
+        // 绘制手部
+        gc.setFill(Color.PEACHPUFF);
+        gc.fillOval(x + 8 + armExtension, y - 10, 4, 4);
+        
+        // 绘制果实动画（摇摆）
+        double fruitBounce = Math.sin((timeMillis % 600) / 600.0 * Math.PI * 2) * 2;
+        
+        // 苹果图标（右上角）
+        gc.setFill(Color.RED);
+        gc.fillOval(x + 8, y - 15 + fruitBounce, 6, 6);
+        
+        // 苹果叶子
+        gc.setFill(Color.GREEN);
+        gc.fillOval(x + 11, y - 16 + fruitBounce, 2, 3);
+        
+        // 绘制采摘的果实（在手中）
+        if (pickingCycle > 0.7) { // 采摘动作后显示
+            gc.setFill(Color.ORANGE);
+            gc.fillOval(x + 6 + armExtension, y - 12, 3, 3);
+        }
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKGREEN);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKORANGE);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("采摘中...", x - 20, y + 25);
+    }
+    
+    /**
+     * 渲染通用资源收集角色
+     */
+    private void renderGenericResourceCollectingCharacter(double x, double y, GameTime gameTime) {
+        // 绘制角色主体（紫色）
+        gc.setFill(Color.MEDIUMPURPLE.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(x - 8, y - 8, 16, 16);
+        
+        // 绘制收集工具（旋转的团案）
+        long timeMillis = gameTime != null ? gameTime.getAllSecond() * 1000L : System.currentTimeMillis();
+        double rotation = (timeMillis % 2000) / 2000.0 * 360;
+        
+        gc.save();
+        gc.translate(x, y - 12);
+        gc.rotate(rotation);
+        
+        // 绘制收集符号
+        gc.setFill(Color.GOLD.deriveColor(0, 1, 1, 0.8));
+        gc.fillOval(-3, -3, 6, 6);
+        
+        // 绘制射线
+        for (int i = 0; i < 6; i++) {
+            double angle = i * 60;
+            double radians = Math.toRadians(angle);
+            double lineX = 5 * Math.cos(radians);
+            double lineY = 5 * Math.sin(radians);
+            gc.strokeLine(0, 0, lineX, lineY);
+        }
+        
+        gc.restore();
+        
+        // 绘制边框
+        gc.setStroke(Color.DARKMAGENTA);
+        gc.setLineWidth(2);
+        gc.strokeOval(x - 8, y - 8, 16, 16);
+        
+        // 显示状态文字
+        gc.setFill(Color.DARKMAGENTA);
+        gc.setFont(javafx.scene.text.Font.font(10));
+        gc.fillText("收集中...", x - 20, y + 25);
     }
 }
