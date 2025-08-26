@@ -137,6 +137,19 @@ public class Character implements ICharacter {
 
     @Override
     public void update(GameTime gameTime) {
+
+
+        // 每分钟消耗饱腹度
+        if (gameTime.getSecond() == 0) { // 每分钟执行一次
+            decreaseFullness(new BigDecimal("0.3"));
+        }
+
+        if (fullness.compareTo(BigDecimal.ONE) < 0) {
+            eat(10);
+        }
+
+        decreaseHealth(new BigDecimal("0.1"));
+
         // 更新当前任务
         if (currentTask != null) {
             if (currentTask.getTaskingType().equals(ITask.MOVING) || currentTask.getTaskingType().equals(ITask.BUILD_BUILDING)) {
@@ -149,25 +162,30 @@ public class Character implements ICharacter {
                         currentTask = null;
                     }
                 }
-            }else if (currentTask.getTaskingType().equals(ITask.EXPLOIT_RESOURCE)) {
+            }else if (currentTask.getTaskingType().equals(ITask.EXPLOIT_RESOURCE) || currentTask.getTaskingType().equals(ITask.BUILDING_WORKING)) {
                 currentTask.call();
             }
         } else {
             callAI();
         }
-        
-        // 每分钟消耗饱腹度
-        if (gameTime.getSecond() == 0) { // 每分钟执行一次
-            decreaseFullness(new BigDecimal("0.3"));
-        }
 
-        decreaseHealth(new BigDecimal("0.1"));
 
 
 //        // 饱腹度影响健康值
 //        if (fullness.compareTo(BigDecimal.ZERO) <= 0) {
 //            decreaseHealth(new BigDecimal("1.0"));
 //        }
+    }
+
+    private void eat(int i) {
+        Integer remind = resources.get(IResource.IResourceEnum.FOOD);
+        if (remind >= i) {
+            resources.put(IResource.IResourceEnum.FOOD, remind - i);
+            addLog("我想吃 了10个食物恢复饱食度 10");
+        }else {
+            resources.put(IResource.IResourceEnum.FOOD, 0);
+            addLog(String.format("我先吃10个失误但是不够吃了 %d个，恢复饱食度 %d", remind, remind));
+        }
     }
 
     private void callAI() {
@@ -190,7 +208,8 @@ public class Character implements ICharacter {
             String string = new UserInfoTool().getUserInfo().toString();
 
 //            logs += "\n" +string + "\n下一步准备干什么呢? 先看下资源情况建造一个房屋吧";  // 直接使用日志，不再重复获取信息
-            logs += "\n" +string + "\n那么你想做什么呢?";  // 直接使用日志，不再重复获取信息
+//            logs += "\n" +string + "\n那么你想做什么呢?";  // 直接使用日志，不再重复获取信息
+            logs += "\n" +string + "\n先造一些建筑然后使用建筑吧。";  // 直接使用日志，不再重复获取信息
 
             // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient
