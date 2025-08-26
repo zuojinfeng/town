@@ -46,6 +46,10 @@ public class ResourceTool {
 
 
         for (IGameCell cell : cells.values()) {
+            if (cell.getResource() == null) {
+                continue;
+            }
+
             if (byCode.equals(cell.getResource().getEnum())) {
                 MapTool.CellInfoResp cellInfo = new MapTool.CellInfoResp(cell.getX(), cell.getY(),
                         new TerrainTypeResp(cell.getTerrain().getCode(), cell.getTerrain().getName()), new ResourceTypeResp(cell.getResource().getCode(), cell.getResource().getResourceName()), cell.getResourceRemindCount());
@@ -56,22 +60,31 @@ public class ResourceTool {
     }
 
 
-    @Tool(description = "开采当前地块资源")
-    public void exploitResource(ExploitResourceReq exploitResourceReq) {
+    @Tool(returnDirect = true, description = "开采当前地块资源")
+    public String exploitResource(ExploitResourceReq exploitResourceReq) {
         GameMap gameMap = GameManager.getInstance().getGameMap();
 
         ICharacter iCharacter = CharacterThreadLocal.get();
         ITask currentTask = iCharacter.getCurrentTask();
-        while (currentTask.hasNextTask()) {
-            currentTask = currentTask.getNextTask();
+        GameTime endTime = null;
+
+
+        if (currentTask!=null) {
+            while (currentTask.hasNextTask()) {
+                currentTask = currentTask.getNextTask();
+            }
+            endTime = currentTask.getEndTime();
+        }else {
+            endTime = GameManager.getInstance().getGameTime();
         }
 
-        GameTime endTime = currentTask.getEndTime();
+
         GameTime copy = endTime.copy();
 
 
         ExploitResourceTask task = new ExploitResourceTask(exploitResourceReq.count, copy, iCharacter.getId(), iCharacter.getCell(), iCharacter.getCell().getResource().getEnum(), exploitResourceReq.count);
         iCharacter.appendTask(task);
         iCharacter.getCurrentTask();
+        return "已经创建了开采任务等待正在开采中....";
     }
 }

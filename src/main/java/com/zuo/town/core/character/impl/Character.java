@@ -3,6 +3,7 @@ package com.zuo.town.core.character.impl;
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.character.CharacterThreadLocal;
 import com.zuo.town.core.character.tool.MapTool;
+import com.zuo.town.core.character.tool.ResourceTool;
 import com.zuo.town.core.character.tool.UserInfoTool;
 import com.zuo.town.core.character.tool.MoveTool;
 import com.zuo.town.core.time.GameTime;
@@ -115,6 +116,7 @@ public class Character implements ICharacter {
 
         this.chatClient = ChatClient
                 .builder(bean)
+                .defaultAdvisors(new CharacterAdvisor(this.id))
                 .defaultSystem(SYS_CHARACTER_PROMPT)
                 .build();
 
@@ -136,7 +138,6 @@ public class Character implements ICharacter {
     public void update(GameTime gameTime) {
         // 更新当前任务
         if (currentTask != null) {
-
             if (currentTask.getTaskingType().equals(ITask.MOVING)) {
                 GameTime endTime = currentTask.getEndTime();
                 if (GameManager.getInstance().getGameTime().isAfter(endTime)) {
@@ -150,9 +151,6 @@ public class Character implements ICharacter {
             }else if (currentTask.getTaskingType().equals(ITask.EXPLOIT_RESOURCE)) {
                 currentTask.call();
             }
-
-
-
         } else {
             callAI();
         }
@@ -170,6 +168,11 @@ public class Character implements ICharacter {
 
     private void callAI() {
         synchronized (this) {
+
+            if (this.currentTask !=null) {
+                return;
+            }
+
             if (this.isCalling) {
                 return;
             }
@@ -179,15 +182,27 @@ public class Character implements ICharacter {
 
         Thread.startVirtualThread(() -> {
             CharacterThreadLocal.set(this);
+            String info = getInfo();
+            String logs = String.join("\n", getLogs());
+            logs += "\n"+ info + "\n 下一步准备干什么呢?";
+
             // 让ai知道是哪个对象调用
-            ChatResponse chatResponse = chatClient.prompt("我在测试移动随便走走吧，为了方便测试步子迈大点")
-                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool())
+            ChatResponse chatResponse = chatClient
+                    .prompt(logs)
+                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool(), new ResourceTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();
 
 
             isCalling = false;
         });
+    }
+
+    /**
+     * TODO 获取个人信息
+     */
+    private String getInfo() {
+        return "";
     }
 
     @Override
@@ -202,7 +217,20 @@ public class Character implements ICharacter {
         int currentAmount = resources.getOrDefault(resourceEnum, 0);
         resources.put(resourceEnum, currentAmount + amount);
     }
-    
+
+    @Override
+    public void doneCurrentTask() {
+        synchronized (this) {
+            if (currentTask!=null) {
+                if (currentTask.hasNextTask()) {
+                    currentTask = currentTask.getNextTask();
+                }else {
+                    currentTask = null;
+                }
+            }
+        }
+    }
+
     /**
      * 消耗资源
      */

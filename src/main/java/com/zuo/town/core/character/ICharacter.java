@@ -6,6 +6,7 @@ import com.zuo.town.core.resource.IResource;
 import org.springframework.ai.chat.client.ChatClient;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface ICharacter extends GameObject {
 
@@ -72,4 +73,8 @@ public interface ICharacter extends GameObject {
     void addLog(String log);
 
     void addResource(IResource.IResourceEnum resourceType, int expectedAmount);
+
+    void doneCurrentTask();
+
+    List<String> getLogs();
 }
