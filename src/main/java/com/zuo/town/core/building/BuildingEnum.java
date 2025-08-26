@@ -13,9 +13,9 @@ public enum BuildingEnum {
     
     HOUSE(1, "房屋", "house"),
     FARM(2, "农场", "farm"),
-    MINE(3, "矿场", "mine"),
-    WAREHOUSE(4, "仓库", "warehouse");
-    
+    MINE(3, "矿场", "mine");
+//    WAREHOUSE(4, "仓库", "warehouse");
+
     private final Integer code;
     private final String name;
     private final String type;
@@ -28,8 +28,7 @@ public enum BuildingEnum {
                 return new FarmModel();
             case MINE:
                 return new MineModel();
-            case WAREHOUSE:
-                return new WarehouseModel();
+
             default:
                 throw new IllegalArgumentException("不支持的建筑类型: " + buildingEnum);
         }
@@ -44,8 +43,6 @@ public enum BuildingEnum {
                 return new FarmModel();
             case MINE:
                 return new MineModel();
-            case WAREHOUSE:
-                return new WarehouseModel();
             default:
                 throw new IllegalArgumentException("不支持的建筑类型: " + buildingEnum);
         }

@@ -58,4 +58,10 @@ public class HouseModel implements IBuildingModel {
             }
         };
     }
+    
+    @Override
+    public TerrainEnum getTerrain() {
+        // 房屋主要适合草地地形，但也可以在森林建造
+        return TerrainEnum.GRASSLAND;
+    }
 }

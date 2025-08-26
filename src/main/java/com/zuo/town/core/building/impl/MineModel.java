@@ -57,4 +57,10 @@ public class MineModel implements IBuildingModel {
             }
         };
     }
+    
+    @Override
+    public TerrainEnum getTerrain() {
+        // 矿场只能在山地地形上建造
+        return TerrainEnum.HIGHLAND;
+    }
 }

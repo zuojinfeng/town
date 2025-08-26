@@ -26,6 +26,7 @@ public interface IBuildingModel {
     IBuilding createInstance(ICharacter character);
 
     /**
+     * // TODO 在实现类中实现
      * 建筑需要的地形
      * @return
      */

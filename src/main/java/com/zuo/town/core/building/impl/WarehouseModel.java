@@ -58,4 +58,10 @@ public class WarehouseModel implements IBuildingModel {
             }
         };
     }
+    
+    @Override
+    public TerrainEnum getTerrain() {
+        // 仓库主要适合草地地形，但也可以在森林建造
+        return TerrainEnum.GRASSLAND;
+    }
 }

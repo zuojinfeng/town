@@ -1,5 +1,6 @@
 package com.zuo.town.core.building.impl;
 
+import com.zuo.town.core.GameObject;
 import com.zuo.town.core.time.GameTime;
 import com.zuo.town.core.building.IBuilding;
 import com.zuo.town.core.character.ICharacter;
@@ -15,15 +16,16 @@ import java.util.Map;
  * 建筑实现类
  */
 @Data
-public abstract class Building implements IBuilding {
-    
-    private IGameCell gameCell; // 建筑位置
-    private ICharacter master; // 建筑主人
-    private Map<IResource.IResourceEnum, Integer> createCost; // 建造花费
-    private String buildingType; // 建筑类型
-    private boolean isBuilt; // 是否已建造完成
-    private int buildTime; // 建造时间（分钟）
-    private int remainingBuildTime; // 剩余建造时间
+public  class Building implements IBuilding {
+    private Integer id;
+
+    private Integer x;
+    private Integer y;
+    private Integer masterId;
+    private Integer buildingType; // 建筑类型
+    private Integer state; // 建筑状态 1 建造中， 2 开放中 3 使用中
+    private GameTime startBuildTime;
+    private GameTime endBuildTime;
     
     public Building(String buildingType, IGameCell gameCell, ICharacter master) {
         this.buildingType = buildingType;
@@ -31,9 +33,11 @@ public abstract class Building implements IBuilding {
         this.master = master;
         this.isBuilt = false;
         this.remainingBuildTime = 0;
-        
-        // 初始化建造花费
-        initializeCreateCost();
+    }
+
+    @Override
+    public Integer getId() {
+        return id;
     }
 
     @Override
@@ -68,44 +72,7 @@ public abstract class Building implements IBuilding {
     public void addToGameListener() {
         // 默认实现
     }
-    
-    /**
-     * 初始化建造花费
-     */
-    private void initializeCreateCost() {
-        createCost = new HashMap<>();
-        
-        // 根据建筑类型设置不同的花费
-        switch (buildingType.toLowerCase()) {
-            case "house":
-                createCost.put(IResource.IResourceEnum.WOOD, 10);
-                createCost.put(IResource.IResourceEnum.STONE, 5);
-                buildTime = 30; // 30分钟
-                break;
-            case "farm":
-                createCost.put(IResource.IResourceEnum.WOOD, 5);
-                createCost.put(IResource.IResourceEnum.WATER, 10);
-                buildTime = 20; // 20分钟
-                break;
-            case "mine":
-                createCost.put(IResource.IResourceEnum.WOOD, 15);
-                createCost.put(IResource.IResourceEnum.STONE, 20);
-                buildTime = 60; // 60分钟
-                break;
-            case "warehouse":
-                createCost.put(IResource.IResourceEnum.WOOD, 20);
-                createCost.put(IResource.IResourceEnum.STONE, 10);
-                buildTime = 45; // 45分钟
-                break;
-            default:
-                createCost.put(IResource.IResourceEnum.WOOD, 5);
-                createCost.put(IResource.IResourceEnum.STONE, 5);
-                buildTime = 15; // 15分钟
-                break;
-        }
-        
-        remainingBuildTime = buildTime;
-    }
+
     
     /**
      * 开始建造
@@ -187,25 +154,5 @@ public abstract class Building implements IBuilding {
                 break;
         }
     }
-    
-    /**
-     * 检查建筑是否完成
-     */
-    public boolean isBuilt() {
-        return isBuilt;
-    }
-    
-    /**
-     * 获取建筑类型
-     */
-    public String getBuildingType() {
-        return buildingType;
-    }
-    
-    /**
-     * 获取剩余建造时间
-     */
-    public int getRemainingBuildTime() {
-        return remainingBuildTime;
-    }
+
 }

@@ -86,6 +86,10 @@ public class CreateBuildingExecutor {
         // 这里简化实现，直接返回一个具体的Building实例
         // 在实际项目中，可以根据不同的建筑类型创建不同的子类
         return new Building(buildingEnum.getType(), gameCell, master) {
+            @Override
+            public Integer getId() {
+                return 0;
+            }
             // 匿名内部类实现，满足Building的abstract要求
         };
     }

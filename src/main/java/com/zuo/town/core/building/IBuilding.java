@@ -12,22 +12,28 @@ public interface IBuilding extends GameObject {
 
     Integer getId();
 
-
     /**
      * 获取建筑物所在位置
      */
     IGameCell getGameCell();
-
 
     /**
      * 获取建筑物主人
      */
     ICharacter getMaster();
 
+    Integer getState();
 
 
+    GameTime getStartBuildTime();
+    GameTime getEndBuildTime();
+
+    BuildingEnum getBuildingType();
 
 
     @Override
     void update(GameTime gameTime);
+
+
+
 }
