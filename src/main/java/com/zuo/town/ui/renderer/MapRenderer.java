@@ -220,6 +220,8 @@ public class MapRenderer {
                             renderMovingCharacter(character, currentPos[0], currentPos[1], offsetX, offsetY, progress);
                             
                             return; // 移动中的角色不渲染静态位置
+                        }else if (Objects.equals(currentTask.getTaskingType(), ITask.BUILD_BUILDING)) {
+                            // TODO 我希望这里把角色渲染成一个锤子，不断地捶打来表示建造的动作
                         }
                     }
 
