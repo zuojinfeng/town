@@ -28,6 +28,7 @@ public class Character implements ICharacter {
 
     private static final  String SYS_CHARACTER_PROMPT = """
             你是一个生活在小镇的居民，系统将给你提供各种小镇操作相关的功能，你可以按照自己的想法在小镇生活。
+            健康值每分钟(约现实世界1s)下降 0.1 饱食度下降 0.2；具体以实际为准
             """;
 
 
@@ -157,10 +158,10 @@ public class Character implements ICharacter {
         
         // 每分钟消耗饱腹度
         if (gameTime.getSecond() == 0) { // 每分钟执行一次
-            decreaseFullness(new BigDecimal("0.1"));
+            decreaseFullness(new BigDecimal("0.3"));
         }
 
-        decreaseHealth(new BigDecimal("1.0"));
+        decreaseHealth(new BigDecimal("0.1"));
 
 
 //        // 饱腹度影响健康值

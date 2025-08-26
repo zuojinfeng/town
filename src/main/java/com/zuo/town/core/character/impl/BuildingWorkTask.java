@@ -33,7 +33,7 @@ public class BuildingWorkTask extends AbstractTask {
     public String call() {
         GameManager instance = GameManager.getInstance();
         ICharacter character = instance.getCharacterMap().get(characterId);
-        // TODO: 实现建筑工作的具体逻辑
+        // TODO: 实现的具体逻辑
         // 这里需要根据建筑类型和工作类型执行相应的操作
 
         IBuilding iBuilding = instance.getBuildingMap().get(buildingId);
@@ -42,10 +42,14 @@ public class BuildingWorkTask extends AbstractTask {
 
         if (buildingType.equals(BuildingEnum.FARM)) {
             character.addResource(IResource.IResourceEnum.FOOD, 1);
+            character.addLog(String.format("在建筑 %d 中完成了 %s 工作, 获取食物1个", buildingId, workType));
+
         }else if (buildingType.equals(BuildingEnum.HOUSE)) {
             character.addHealth(5);
+            character.addLog(String.format("在建筑 %d 中完成了 %s 睡觉, 健康度增加了", buildingId, workType));
         }else if (buildingType.equals(BuildingEnum.MINE)) {
             character.addResource(IResource.IResourceEnum.STONE, 3);
+            character.addLog(String.format("在建筑 %d 中完成了 %s 工作, 获取石头3个", buildingId, workType));
         }
 
         character.addLog(String.format("在建筑 %d 中完成了 %s 工作", buildingId, workType));

@@ -360,7 +360,7 @@ public class BuildingTool {
         building.work();
         
         // 记录日志
-        iCharacter.addLog(String.format("开始在建筑%s中进行%s工作，预计耗时%d分钟", 
+        iCharacter.addLog(String.format("在建筑%s中进行%s工作，预计耗时%d分钟",
             building.getBuildingType().getName(), workType, workTime));
     }
     
