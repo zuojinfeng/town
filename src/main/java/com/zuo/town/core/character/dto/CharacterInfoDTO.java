@@ -1,5 +1,6 @@
 package com.zuo.town.core.character.dto;
 
+import com.zuo.town.core.character.ILog;
 import com.zuo.town.core.character.ITask;
 import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.resource.IResource;
@@ -7,6 +8,7 @@ import com.zuo.town.core.time.GameTime;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 @AllArgsConstructor
@@ -26,6 +28,7 @@ public class CharacterInfoDTO {
     private String terrainType; // 地形类型
     private String locationResource; // 位置资源信息
     private Integer locationResourceCount; // 位置资源数量
+    private List<ILog> recentLogs; // 最近的日志记录
 
     @Override
     public String toString() {
@@ -84,6 +87,18 @@ public class CharacterInfoDTO {
             }
         } else {
             info.append("背包为空").append("\n");
+        }
+        
+        // 最近日志信息
+        info.append("\n=== 最近日志 ===").append("\n");
+        if (recentLogs != null && !recentLogs.isEmpty()) {
+            int logCount = Math.min(recentLogs.size(), 5); // 最多显示5条日志
+            for (int i = recentLogs.size() - logCount; i < recentLogs.size(); i++) {
+                ILog log = recentLogs.get(i);
+                info.append(log.toString()).append("\n");
+            }
+        } else {
+            info.append("暂无日志记录").append("\n");
         }
         
         return info.toString();

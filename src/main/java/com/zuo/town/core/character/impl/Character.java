@@ -2,6 +2,7 @@ package com.zuo.town.core.character.impl;
 
 import com.zuo.town.core.GameManager;
 import com.zuo.town.core.character.CharacterThreadLocal;
+import com.zuo.town.core.character.ILog;
 import com.zuo.town.core.character.tool.MapTool;
 import com.zuo.town.core.character.tool.ResourceTool;
 import com.zuo.town.core.character.tool.UserInfoTool;
@@ -48,7 +49,8 @@ public class Character implements ICharacter {
     private volatile ITask currentTask; // 当前任务
     private ChatClient chatClient; // AI客户端
     private volatile Boolean isCalling = false;
-    private List<String> logs;
+    private List<String> logs; // 保留用于Legacy兼容
+    private List<ILog> characterLogs; // 新的结构化日志系统
     
     public Character(String name, GameTime birthdate, BigDecimal balance) {
         id = atomicInteger.getAndAdd(1);
@@ -60,6 +62,7 @@ public class Character implements ICharacter {
         this.resources = new HashMap<>();
         this.taskQueue = new LinkedList<>();
         this.logs = new ArrayList<>();
+        this.characterLogs = new ArrayList<>(); // 初始化新的日志列表
         // 初始化所有资源类型为0
         for (IResource.IResourceEnum resourceEnum : IResource.IResourceEnum.values()) {
             resources.put(resourceEnum, 0);
@@ -190,7 +193,7 @@ public class Character implements ICharacter {
             // 让ai知道是哪个对象调用
             ChatResponse chatResponse = chatClient
                     .prompt(logs)
-                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool(), new ResourceTool())
+                    .tools(new MoveTool() ,new UserInfoTool(), new MapTool(), new ResourceTool(), new com.zuo.town.core.character.tool.LogTool())
                     .call().chatResponse();
             chatResponse.getResult().getOutput().getText();
 
@@ -439,8 +442,48 @@ public class Character implements ICharacter {
     }
 
     @Override
-    public void addLog(String log) {
-        System.out.println(name + log);
-        logs.add(log);
+    public void addLog(String logDesc) {
+        // 创建结构化日志对象
+        ILog logEntry = new Log(GameManager.getInstance().getGameTime().copy(), logDesc);
+        characterLogs.add(logEntry);
+        
+        // 保留旧的字符串日志用于兼容性
+        logs.add(logEntry.toString());
+        
+        // 控制台输出（包含时间戳）
+        System.out.println(name + ": " + logEntry.toString());
+        
+        // 保持日志数量在合理范围内（最后100条）
+        if (characterLogs.size() > 100) {
+            characterLogs.remove(0);
+        }
+        if (logs.size() > 100) {
+            logs.remove(0);
+        }
+    }
+    
+    @Override
+    public List<ILog> getCharacterLogs() {
+        return new ArrayList<>(characterLogs);
+    }
+    
+    @Override
+    public List<ILog> getRecentLogs(int count) {
+        if (count <= 0) {
+            return new ArrayList<>();
+        }
+        
+        int size = characterLogs.size();
+        if (count >= size) {
+            return new ArrayList<>(characterLogs);
+        }
+        
+        return new ArrayList<>(characterLogs.subList(size - count, size));
+    }
+    
+    @Override
+    public void clearLogs() {
+        characterLogs.clear();
+        logs.clear();
     }
 }

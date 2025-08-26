@@ -8,6 +8,7 @@ import com.zuo.town.core.map.IGameCell;
 import com.zuo.town.core.map.cmd.ChangeTerrainCmd;
 import com.zuo.town.core.map.executor.ChangeTerrainExecutor;
 import com.zuo.town.core.map.impl.GameMap;
+import com.zuo.town.ui.component.CharacterInfoDialog;
 import com.zuo.town.ui.component.CellDetailPanel;
 import com.zuo.town.ui.model.RenderLayer;
 import com.zuo.town.ui.renderer.MapRenderer;
@@ -73,6 +74,9 @@ public class MapViewController {
     private ContextMenu contextMenu;
     private int selectedCellX = -1;
     private int selectedCellY = -1;
+    
+    // 角色信息弹框管理
+    private java.util.Map<Integer, CharacterInfoDialog> characterDialogs = new java.util.HashMap<>();
     
     public MapViewController(Stage primaryStage) {
         this.primaryStage = primaryStage;
@@ -144,6 +148,8 @@ public class MapViewController {
             if (refreshTimer != null) {
                 refreshTimer.cancel();
             }
+            // 关闭所有角色信息弹框
+            closeAllCharacterDialogs();
         });
     }
     
@@ -157,9 +163,16 @@ public class MapViewController {
                 int[] coords = mapRenderer.getMapCoordinateFromPixel(event.getX(), event.getY());
                 if (coords != null && gameManager != null) {
                     if (event.getButton() == MouseButton.PRIMARY) {
-                        // 左键点击 - 显示详细信息
-                        IGameCell cell = gameManager.getGameMap().getGameCell(coords[0], coords[1]);
-                        cellDetailPanel.showCellDetail(cell, coords[0], coords[1]);
+                        // 左键点击 - 检查是否点击了角色
+                        ICharacter clickedCharacter = getCharacterAtPosition(coords[0], coords[1]);
+                        if (clickedCharacter != null) {
+                            // 点击了角色，显示角色信息弹框
+                            showCharacterInfoDialog(clickedCharacter);
+                        } else {
+                            // 点击了地块，显示地块详细信息
+                            IGameCell cell = gameManager.getGameMap().getGameCell(coords[0], coords[1]);
+                            cellDetailPanel.showCellDetail(cell, coords[0], coords[1]);
+                        }
                     } else if (event.getButton() == MouseButton.SECONDARY) {
                         // 右键点击 - 显示上下文菜单
                         selectedCellX = coords[0];
@@ -751,6 +764,77 @@ public class MapViewController {
                     }
                 }, 3000);
             });
+        }
+    }
+    
+    /**
+     * 获取指定位置的角色
+     * @param x 地图坐标X
+     * @param y 地图坐标Y
+     * @return 在该位置的角色，没有则返回null
+     */
+    private ICharacter getCharacterAtPosition(int x, int y) {
+        if (gameManager == null || gameManager.getCharacterMap() == null) {
+            return null;
+        }
+        
+        // 遍历所有角色，查找在指定位置的角色
+        for (ICharacter character : gameManager.getCharacterMap().values()) {
+            if (character.getCell() != null && 
+                character.getCell().getX() == x && 
+                character.getCell().getY() == y) {
+                return character;
+            }
+        }
+        
+        return null;
+    }
+    
+    /**
+     * 显示角色信息弹框
+     * @param character 要显示信息的角色
+     */
+    private void showCharacterInfoDialog(ICharacter character) {
+        Integer characterId = character.getId();
+        
+        // 检查是否已经有该角色的弹框
+        CharacterInfoDialog existingDialog = characterDialogs.get(characterId);
+        
+        if (existingDialog != null && existingDialog.isShowing()) {
+            // 如果弹框已经存在并且显示，将其置于前台
+            existingDialog.show();
+        } else {
+            // 创建新的弹框
+            CharacterInfoDialog dialog = new CharacterInfoDialog(character);
+            characterDialogs.put(characterId, dialog);
+            dialog.show();
+            
+            // 更新状态标签
+            updateStatusLabel("已显示角色 " + character.getName() + " 的信息弹框");
+        }
+    }
+    
+    /**
+     * 关闭所有角色信息弹框
+     */
+    public void closeAllCharacterDialogs() {
+        for (CharacterInfoDialog dialog : characterDialogs.values()) {
+            if (dialog.isShowing()) {
+                dialog.hide();
+            }
+        }
+        characterDialogs.clear();
+    }
+    
+    /**
+     * 关闭指定角色的信息弹框
+     * @param characterId 角色ID
+     */
+    public void closeCharacterDialog(Integer characterId) {
+        CharacterInfoDialog dialog = characterDialogs.get(characterId);
+        if (dialog != null && dialog.isShowing()) {
+            dialog.hide();
+            characterDialogs.remove(characterId);
         }
     }
 }

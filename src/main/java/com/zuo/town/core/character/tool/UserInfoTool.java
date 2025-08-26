@@ -69,6 +69,12 @@ public class UserInfoTool {
             dto.setCurrentTaskType(null);
             dto.setTaskStatus("空闲，可以接受新任务");
         }
+        
+        // 最近日志信息
+        dto.setRecentLogs(iCharacter.getRecentLogs(10)); // 获取最近10条日志
+        
+        // 记录日志
+        iCharacter.addLog("我查看了一下我的信息");
 
         return dto;
     }

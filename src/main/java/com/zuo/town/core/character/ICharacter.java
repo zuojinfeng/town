@@ -77,4 +77,22 @@ public interface ICharacter extends GameObject {
     void doneCurrentTask();
 
     List<String> getLogs();
+    
+    /**
+     * 获取结构化日志列表
+     * @return ILog列表
+     */
+    List<ILog> getCharacterLogs();
+    
+    /**
+     * 获取最近的N条日志
+     * @param count 日志数量
+     * @return 最近的日志列表
+     */
+    List<ILog> getRecentLogs(int count);
+    
+    /**
+     * 清空所有日志
+     */
+    void clearLogs();
 }
